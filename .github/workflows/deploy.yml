@@ -9,8 +9,6 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-  # A way to (re)deploy by hand, for when GitHub drops a push event and no run starts.
-  workflow_dispatch:
   # So a pull request gets the same gate, and branch protection has a status
   # check to require. The deploy job is guarded below and does not run.
   pull_request:
