@@ -3,7 +3,7 @@ import { Countdown } from './components/Countdown'
 import { PizzaSlice } from './components/PizzaSlice'
 import { PromptCard } from './components/PromptCard'
 import { puzzleNumber, requestedDay, todayKey, yesterdayKey } from './game/daily'
-import { share, shareText, sliceCode } from './game/share'
+import { clock, share, shareText, sliceCode } from './game/share'
 import { isComplete, POINTS, ROUND_SECONDS, score, SKIP_PENALTY_SECONDS, slotFor } from './game/slice'
 import { TIMER_ENABLED, UNLIMITED_PLAYS } from './config'
 import { useDailyGame } from './game/useDailyGame'
@@ -173,7 +173,7 @@ function Intro({ player, isPast, onName, onStart }: { player: Player; isPast: bo
 type Feedback = { kind: 'ok' | 'bad'; text: string; id: number } | null
 
 function Play({ game, onTyping }: { game: Game; onTyping: (typing: boolean) => void }) {
-  const { state, visiblePrompts, timeLeft, submit, skip, end } = game
+  const { state, visiblePrompts, timeLeft, elapsed, submit, skip, end } = game
   const [value, setValue] = useState('')
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [freshSlot, setFreshSlot] = useState<number | undefined>()
@@ -245,6 +245,10 @@ function Play({ game, onTyping }: { game: Game; onTyping: (typing: boolean) => v
         </div>
       ) : (
         <div className="scorebar">
+          {/* Counting up, so you feel every second you take. */}
+          <span className="scorebar__clock" role="timer" aria-label={`${Math.floor(elapsed ?? 0)} seconds so far`}>
+            <span aria-hidden="true">⏱</span> {clock(elapsed ?? 0)}
+          </span>
           <span>{current.triangles} pts</span>
           <span className="scorebar__count">{state.slice.filter(Boolean).length}/9</span>
           <button type="button" className="icon-btn" onClick={end}>
@@ -346,6 +350,11 @@ function Done({ game, dayKey, isPast, puzzle, player, onName }: { game: Game; da
       <div className="total">
         <div className="total__num">{final.total}</div>
         <div className="total__label">points</div>
+        {!TIMER_ENABLED && state.secondsTaken != null ? (
+          <div className="total__time">
+            <span aria-hidden="true">⏱</span> {complete ? 'Finished' : 'Played'} in <b>{clock(state.secondsTaken)}</b>
+          </div>
+        ) : null}
       </div>
       <dl className="breakdown">
         <div><dt>Triangles</dt><dd>{final.triangles}</dd></div>
@@ -357,7 +366,7 @@ function Done({ game, dayKey, isPast, puzzle, player, onName }: { game: Game; da
         type="button"
         className="btn btn--primary"
         onClick={async () => {
-          const r = await share(shareText(puzzle, final.total, state.slice, state.secondsLeftAtFinish, complete))
+          const r = await share(shareText(puzzle, final.total, state.slice, state.secondsLeftAtFinish, complete, state.secondsTaken))
           setShareMsg(r === 'copied' ? 'Copied to clipboard' : r === 'failed' ? 'Couldn’t share' : '')
         }}
       >

@@ -2,9 +2,16 @@ import { TIMER_ENABLED } from '../config'
 import type { Slice } from './types'
 import { sliceEmoji } from './slice'
 
-export function shareText(puzzle: number, total: number, slice: Slice, secondsLeft: number, complete: boolean): string {
+/** Seconds as m:ss. */
+export function clock(seconds: number): string {
+  const s = Math.floor(seconds)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+export function shareText(puzzle: number, total: number, slice: Slice, secondsLeft: number, complete: boolean, secondsTaken?: number | null): string {
   const time = complete && TIMER_ENABLED ? `⏱ ${secondsLeft}s to spare` : `${slice.filter(Boolean).length}/9 triangles`
-  return `🍕 P for Pizza Daily #${puzzle}\n${total} pts · ${time}\n\n${sliceEmoji(slice)}`
+  const taken = !TIMER_ENABLED && secondsTaken != null ? ` · ⏱ ${clock(secondsTaken)}` : ''
+  return `🍕 P for Pizza Daily #${puzzle}\n${total} pts · ${time}${taken}\n\n${sliceEmoji(slice)}`
 }
 
 /** Native share sheet on phones, clipboard everywhere else (or when sharing is blocked). */

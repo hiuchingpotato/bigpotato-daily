@@ -1,9 +1,10 @@
+import { MORE_CATEGORIES } from './categories-more'
 import type { Category } from './types'
 
 // Answer lists are deliberately generous. Aliases for the same answer are joined with `|`.
 // Missing a legit answer is the worst experience in a letter game, so err on the side of adding more.
 
-export const CATEGORIES: Category[] = [
+const FIRST_CATEGORIES: Category[] = [
   // ─── GREEN (easy) ────────────────────────────────────────────────────────
   {
     id: 'animals',
@@ -498,5 +499,8 @@ export const CATEGORIES: Category[] = [
     ],
   },
 ]
+
+/** The original 17 and the 19 added later (categories-more.ts), all dealt the same way. */
+export const CATEGORIES: Category[] = [...FIRST_CATEGORIES, ...MORE_CATEGORIES]
 
 export const CATEGORY_BY_ID: Record<string, Category> = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]))

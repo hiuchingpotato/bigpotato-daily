@@ -30,6 +30,10 @@ It's a mobile-first web app (React + TypeScript + Vite), built so it can be wrap
 
 **Spelling.** Answers forgive about one typo in five letters, none on words under five letters: "marjorum", "dashsund" and "german sherpard" all count. An exact answer for any card is checked before typos, so a correct Easy answer never gets claimed by a Hard card it happens to look like. A bigger near-miss ("margerom") isn't counted, but "Do you mean "Marjoram"?" appears above the answer box; tap it to fill the answer in. It only offers a whole answer close to what you've typed, so it can't be used to fish for the list.
 
+**Shuffling.** Each difficulty's pile is dealt like a bag: every category of that difficulty comes up once, in a shuffled order, before any comes round again, and never twice in a row. Each category works through its own shuffled letters, so it comes back with a new letter, and a letter doesn't return within four cards where that can be avoided.
+
+**Day to day.** Each difficulty has a fixed order of its categories, and each day opens its pile with the next three in that order (shuffled among themselves), so the first cards never repeat the last two days' openers, and the table never shows the same category two days running. Each category also steps five places along its own letters each day, so when it turns up again it's usually with a different letter. "Play again" deals step along the same way.
+
 **Scoring.** Green triangles are worth 10, yellow 20 and red 30. Filling the whole slice adds a 50-point bonus plus 1 point for every second left on the clock. The maximum is 470.
 
 Won triangles are placed automatically, filling the most restrictive row first (reds go to the top, then the middle, then the bottom). If a card's colour has no free slot left, the card is greyed out.
@@ -74,7 +78,7 @@ supabase/migrations/ database schema and row-level security
 
 ## Adding categories
 
-Add an entry to `src/game/categories.ts`. The deck only uses a letter for a category when there are enough answers for it (8 for green, 4 for yellow, 3 for red), so thin letters are skipped automatically. The biggest risk in a letter game is rejecting a legitimate answer, so make answer lists as generous as you can.
+Add an entry to `src/games/pizza/game/categories.ts` (or `categories-more.ts`, where the 19 newer categories live). The deck only uses a letter for a category when there are enough answers for it (8 for green, 4 for yellow, 3 for red), so thin letters are skipped automatically. The biggest risk in a letter game is rejecting a legitimate answer, so make answer lists as generous as you can.
 
 ## Roadmap
 

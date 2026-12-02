@@ -21,6 +21,8 @@ export interface GameState {
   penalty: number
   finished: boolean
   secondsLeftAtFinish: number
+  /** How long the game took, in seconds, once it's finished (missing on games saved before the clock). */
+  secondsTaken?: number
   /** 0 for the day's puzzle; replays get a fresh deal. */
   round: number
 }
@@ -62,7 +64,15 @@ function secondsLeft(s: GameState, now: number): number {
 }
 
 function finish(s: GameState, now: number): GameState {
-  return { ...s, finished: true, secondsLeftAtFinish: Math.floor(secondsLeft(s, now)) }
+  const secondsTaken = s.startedAt === null ? 0 : Math.max(0, Math.round((now - s.startedAt) / 1000))
+  return { ...s, finished: true, secondsLeftAtFinish: Math.floor(secondsLeft(s, now)), secondsTaken }
+}
+
+/** Seconds since the game started, counting up; frozen once it's finished. Null for older games that never recorded it. */
+function secondsSoFar(s: GameState, now: number): number | null {
+  if (s.finished) return s.secondsTaken ?? null
+  if (s.startedAt === null) return 0
+  return Math.max(0, (now - s.startedAt) / 1000)
 }
 
 /** Ends the game if the slice is full, or no difficulty with room has a card left to play. */
@@ -110,18 +120,20 @@ export function useDailyGame(dayKey: string) {
 
   useEffect(() => save(storageKey, state), [storageKey, state])
 
-  // The clock keeps running from `startedAt`, so reloading the page doesn't pause it.
+  // The clock keeps running from `startedAt`, so reloading the page doesn't pause it. It
+  // ticks with the countdown off too, for the count-up clock.
   useEffect(() => {
-    if (!TIMER_ENABLED || state.startedAt === null || state.finished) return
+    if (state.startedAt === null || state.finished) return
     const id = setInterval(() => {
       const t = Date.now()
       setNow(t)
-      setState((s) => (!s.finished && secondsLeft(s, t) <= 0 ? finish(s, t) : s))
+      if (TIMER_ENABLED) setState((s) => (!s.finished && secondsLeft(s, t) <= 0 ? finish(s, t) : s))
     }, 200)
     return () => clearInterval(id)
   }, [state.startedAt, state.finished])
 
   const timeLeft = secondsLeft(state, now)
+  const elapsed = secondsSoFar(state, now)
 
   const start = useCallback(() => {
     setState((s) => (s.startedAt === null ? { ...s, startedAt: Date.now() } : s))
@@ -195,5 +207,5 @@ export function useDailyGame(dayKey: string) {
 
   const visiblePrompts = state.visible.map((i, col) => (i >= 0 ? piles[COLUMNS[col]!][i]! : null))
 
-  return { state, piles, visiblePrompts, timeLeft, start, submit, skip, end, playAgain }
+  return { state, piles, visiblePrompts, timeLeft, elapsed, start, submit, skip, end, playAgain }
 }

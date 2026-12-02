@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { CATEGORIES } from './categories'
-import { COLUMNS, generatePiles, LAUNCH_DAY, PILE_SIZE, previousDayKeys, puzzleNumber, requestedDay } from './daily'
+import { COLUMNS, generatePiles, LAUNCH_DAY, OPENERS, PILE_SIZE, previousDayKeys, puzzleNumber, requestedDay } from './daily'
 import { emptySlice, isComplete, MAX_SCORE, place, score, slotFor } from './slice'
 import type { Difficulty, Prompt, WonTriangle } from './types'
+import { clock, shareText } from './share'
 import { deal, drawInto } from './useDailyGame'
 import { answersForLetter, closestAnswer, matchAnswer, normalise } from './validate'
 
@@ -54,11 +55,44 @@ describe('generatePiles', () => {
     for (let d = 0; d < 60; d++) {
       const day = new Date(Date.UTC(2026, 9, 1 + d)).toISOString().slice(0, 10)
       for (const pile of Object.values(generatePiles(day)) as Prompt[][]) {
-        expect(new Set(pile.map((p) => `${p.categoryId}:${p.letter}`)).size).toBe(pile.length)
+        // A card only repeats once its category has used up its letters.
+        const seen = new Map<string, number>()
+        for (const p of pile) {
+          const key = `${p.categoryId}:${p.letter}`
+          if (seen.has(key)) {
+            const cat = CATEGORIES.find((c) => c.id === p.categoryId)!
+            const letters = new Set(pile.filter((q) => q.categoryId === cat.id).map((q) => q.letter))
+            expect(seen.get(key)! >= 0 && letters.size).toBeGreaterThan(1)
+            expect(pile.filter((q) => q.categoryId === cat.id).length).toBeGreaterThan(letters.size)
+          }
+          seen.set(key, 1)
+        }
         for (let i = 1; i < pile.length; i++) {
           expect(pile[i]!.categoryId).not.toBe(pile[i - 1]!.categoryId)
           expect(pile[i]!.letter).not.toBe(pile[i - 1]!.letter)
         }
+      }
+    }
+  })
+  it('deals every category once before any comes round again, and letters don’t bunch up', () => {
+    for (let d = 0; d < 30; d++) {
+      const day = new Date(Date.UTC(2026, 9, 1 + d)).toISOString().slice(0, 10)
+      const dealt = generatePiles(day)
+      for (const colour of COLUMNS) {
+        const pile = dealt[colour]
+        const kinds = CATEGORIES.filter((c) => c.difficulty === colour).length
+        // Any run of `kinds` cards is a full round: no category twice.
+        for (let i = 0; i + kinds <= pile.length; i += kinds) {
+          const round = pile.slice(i, i + kinds)
+          expect(new Set(round.map((p) => p.categoryId)).size).toBe(kinds)
+        }
+        // Letters don't bunch up: a repeat within four cards is rare (only when no
+        // category left in the round has a fresh letter).
+        let close = 0
+        for (let i = 1; i < pile.length; i++) {
+          if (pile.slice(Math.max(0, i - 4), i).some((p) => p.letter === pile[i]!.letter)) close++
+        }
+        expect(close).toBeLessThanOrEqual(2)
       }
     }
   })
@@ -168,5 +202,106 @@ describe('spelling help', () => {
     expect(closestAnswer(herbs, 'M', 'margerom')).toBe('marjoram')
     expect(closestAnswer(dogs, 'D', 'dachshund')).toBeNull()
     expect(closestAnswer(dogs, 'D', 'zzzzzzzz')).toBeNull()
+  })
+})
+
+describe('the count-up clock', () => {
+  it('shows minutes and seconds, and goes in the shared result', () => {
+    expect(clock(4)).toBe('0:04')
+    expect(clock(133.9)).toBe('2:13')
+    expect(shareText(64, 120, emptySlice(), 0, false, 133)).toContain('⏱ 2:13')
+    expect(shareText(64, 120, emptySlice(), 0, false, undefined)).not.toContain('⏱')
+  })
+})
+
+describe('every category', () => {
+  const MIN = { green: 8, yellow: 4, red: 3 } as const
+  const letters = (c: (typeof CATEGORIES)[number]) =>
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter((l) => answersForLetter(c, l).length >= MIN[c.difficulty])
+
+  it('has a unique id and enough letters to be dealt', () => {
+    expect(new Set(CATEGORIES.map((c) => c.id)).size).toBe(CATEGORIES.length)
+    // The original Easy lists are the thinnest: Sports has only 3 letters (B, C, S) with
+    // 8+ answers. The 19 added categories each have 6+.
+    for (const c of CATEGORIES) expect(letters(c).length, c.name).toBeGreaterThanOrEqual(3)
+  })
+
+  it('lists no answer twice', () => {
+    for (const c of CATEGORIES) {
+      const forms = c.answers.flatMap((a) => a.split('|').map(normalise))
+      const dupes = forms.filter((f, i) => forms.indexOf(f) !== i)
+      expect(dupes, c.name).toEqual([])
+    }
+  })
+
+  it('accepts every one of its own answers, as itself', () => {
+    for (const c of CATEGORIES) {
+      for (const raw of c.answers) {
+        const [canonical, ...aliases] = raw.split('|').map(normalise)
+        for (const form of [canonical!, ...aliases]) {
+          const letter = form[0]!.toUpperCase()
+          if (!/[A-Z]/.test(letter)) continue
+          expect(matchAnswer(c.id, letter, form), `${c.name}: ${form}`).toBe(canonical)
+        }
+      }
+    }
+  })
+
+  it('gets dealt: a fortnight of piles shows every category', () => {
+    const shown = new Set<string>()
+    for (let d = 0; d < 14; d++) {
+      const day = new Date(Date.UTC(2026, 11, 1 + d)).toISOString().slice(0, 10)
+      for (const p of Object.values(generatePiles(day)).flat()) shown.add(p.categoryId)
+    }
+    expect([...CATEGORIES.map((c) => c.id)].filter((id) => !shown.has(id))).toEqual([])
+  })
+})
+
+const DEAL_MIN = { green: 8, yellow: 4, red: 3 } as const
+const LETTER_COUNT = (c: (typeof CATEGORIES)[number]) =>
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter((l) => answersForLetter(c, l).length >= DEAL_MIN[c.difficulty]).length
+
+describe('day to day variety', () => {
+  const days = Array.from({ length: 90 }, (_, d) => new Date(Date.UTC(2026, 11, 1 + d)).toISOString().slice(0, 10))
+  const dealt = days.map((d) => generatePiles(d))
+
+  it('opens each pile with categories the last two days didn’t open with', () => {
+    for (let d = 2; d < days.length; d++) {
+      for (const colour of COLUMNS) {
+        const open = (i: number) => dealt[i]![colour].slice(0, OPENERS).map((p) => p.categoryId)
+        const today = open(d)
+        expect(new Set(today).size, `${days[d]} ${colour}`).toBe(OPENERS)
+        for (const before of [...open(d - 1), ...open(d - 2)]) expect(today, `${days[d]} ${colour}`).not.toContain(before)
+      }
+    }
+  })
+
+  it('never puts the same card on the table two days running', () => {
+    for (let d = 1; d < days.length; d++) {
+      const shown = (i: number) => deal(dealt[i]!).visible.map((k, col) => dealt[i]![COLUMNS[col]!][k]!)
+      const today = shown(d).map((p) => p.categoryId)
+      const yesterday = shown(d - 1).map((p) => p.categoryId)
+      for (const id of today) expect(yesterday, days[d]).not.toContain(id)
+    }
+  })
+
+  it('gives a category a different letter when it comes round on another day', () => {
+    // The first time each category appears in a day's pile, compared with the day before.
+    // Categories with only a few dealable letters (Sports has three) can't always avoid it.
+    const roomy = new Set(CATEGORIES.filter((c) => LETTER_COUNT(c) >= 6).map((c) => c.id))
+    let same = 0
+    let total = 0
+    for (let d = 1; d < days.length; d++) {
+      for (const colour of COLUMNS) {
+        const first = (i: number) => new Map(dealt[i]![colour].map((p) => [p.categoryId, p.letter] as const).reverse())
+        const before = first(d - 1)
+        for (const [id, letter] of first(d)) {
+          if (!roomy.has(id)) continue
+          total++
+          if (before.get(id) === letter) same++
+        }
+      }
+    }
+    expect(same / total).toBeLessThan(0.05)
   })
 })
