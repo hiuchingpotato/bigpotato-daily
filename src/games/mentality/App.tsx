@@ -3,7 +3,7 @@ import { Link } from '../../Link'
 import { CowHead, OutcomeIcon } from '../herd/CowHead'
 import { Field, type FieldEvent } from './Field'
 import type { Prompt } from '../herd/prompts'
-import { suggestion } from './match'
+import { suggestion, unfinished } from './match'
 import {
   band,
   BAND_LABEL,
@@ -174,10 +174,15 @@ function Question({ n, prompt, deadline, onDone }: { n: number; prompt: Prompt; 
     const id = setTimeout(() => setHint({ for: value, text: suggestion(prompt, value) }), 250)
     return () => clearTimeout(id)
   }, [value, prompt])
-  const meant = hint.for === value ? hint.text : null
+  // A half-typed answer ("chalkboa") can't be sent: the box shakes and offers the answer.
+  const [nudge, setNudge] = useState<{ for: string; text: string } | null>(null)
+  const [shaking, setShaking] = useState(false)
+  const half = nudge && nudge.for === value ? nudge.text : null
+  const meant = half ?? (hint.for === value ? hint.text : null)
   const accept = () => {
     if (!meant) return
     setValue(meant)
+    setNudge(null)
     input.current?.focus()
   }
 
@@ -185,7 +190,15 @@ function Question({ n, prompt, deadline, onDone }: { n: number; prompt: Prompt; 
   const secs = Math.ceil(left / 1000)
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
-    if (value.trim()) submit()
+    if (!value.trim()) return
+    const looksHalf = unfinished(prompt, value)
+    if (looksHalf) {
+      setNudge({ for: value, text: looksHalf })
+      setShaking(true)
+      input.current?.focus()
+      return
+    }
+    submit()
   }
 
   return (
@@ -201,6 +214,10 @@ function Question({ n, prompt, deadline, onDone }: { n: number; prompt: Prompt; 
       <form className="hm-q__form" onSubmit={onSubmit}>
         <input
           ref={input}
+          className={`${half ? 'is-unfinished' : ''}${shaking ? ' is-shaking' : ''}`}
+          onAnimationEnd={() => setShaking(false)}
+          aria-invalid={half ? true : undefined}
+          aria-describedby="hm-q-hint"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           placeholder="What will most people say?"
@@ -214,9 +231,10 @@ function Question({ n, prompt, deadline, onDone }: { n: number; prompt: Prompt; 
           Moo!
         </button>
       </form>
-      <p className="hm-q__hint" aria-live="polite">
+      <p className="hm-q__hint" id="hm-q-hint" aria-live="polite">
+        {half ? <span className="hm-q__warn">That looks unfinished. </span> : null}
         {meant ? (
-          <button type="button" className="hm-q__meant" onClick={accept} onMouseDown={(e) => e.preventDefault()}>
+          <button type="button" className={`hm-q__meant${half ? ' hm-q__meant--warn' : ''}`} onClick={accept} onMouseDown={(e) => e.preventDefault()}>
             Do you mean <b>“{meant}”</b>?
           </button>
         ) : null}

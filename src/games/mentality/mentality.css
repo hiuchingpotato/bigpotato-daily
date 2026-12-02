@@ -606,6 +606,31 @@ body:has(.game-herd-mentality) {
     margin-top: 6px;
   }
 
+  /* A half-typed answer: the box goes red and shakes, with the answer offered below. */
+  .hm-q__form input.is-unfinished {
+    border-color: var(--hm-red);
+
+    &:focus {
+      outline-color: #fbc8bf;
+    }
+  }
+
+  .hm-q__form input.is-shaking {
+    animation: hm-shake 0.42s ease-in-out;
+  }
+
+  .hm-q__warn {
+    margin-right: 4px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--hm-red);
+  }
+
+  .hm-q__meant.hm-q__meant--warn {
+    background: #fde2dd;
+    border-color: var(--hm-red);
+  }
+
   .hm-q__meant {
     padding: 4px 12px;
     border: 2px solid var(--hm-ink);
@@ -955,6 +980,21 @@ body:has(.game-herd-mentality) {
   }
   100% {
     opacity: 0;
+  }
+}
+
+@keyframes hm-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15%,
+  55% {
+    transform: translateX(-7px);
+  }
+  35%,
+  75% {
+    transform: translateX(7px);
   }
 }
 

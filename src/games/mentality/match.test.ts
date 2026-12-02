@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Prompt } from '../herd/prompts'
-import { matchInput, suggestion } from './match'
+import { matchInput, suggestion, unfinished } from './match'
 
 function prompt(question: string, answers: string[]): Prompt {
   return {
@@ -59,5 +59,29 @@ describe('"Do you mean …?"', () => {
     expect(suggestion(salad, 'Caesar salad')).toBeNull()
     expect(suggestion(salad, 'gre')).toBeNull()
     expect(suggestion(salad, 'tuna')).toBeNull()
+  })
+})
+
+describe('unfinished answers', () => {
+  const noise = prompt('What noise gives you the heebie-jeebies?', ['Nails on a chalkboard/chalkboard/blackboard', 'Loud chewing/chewing', 'Snoring'])
+
+  it('spots a half-typed answer and offers it', () => {
+    expect(unfinished(noise, 'chalkboa')).toBe('Nails on a chalkboard')
+    expect(unfinished(charles, 'Charles Dic')).toBe('Charles Dickens')
+    expect(unfinished(salad, 'wal')).toBe('Waldorf')
+    // Close enough to count as a typo, but still clearly half-typed.
+    expect(unfinished(salad, 'waldor')).toBe('Waldorf')
+  })
+
+  it('lets finished answers through, even ones that start a longer answer', () => {
+    expect(unfinished(noise, 'chalkboard')).toBeNull()
+    expect(unfinished(crisps, 'cheese and onion')).toBeNull()
+    expect(unfinished(salad, 'greek salad')).toBeNull()
+    expect(unfinished(salad, 'cesar')).toBeNull()
+  })
+
+  it('doesn’t block answers that aren’t the start of anything', () => {
+    expect(unfinished(salad, 'nicoise')).toBeNull()
+    expect(unfinished(salad, '')).toBeNull()
   })
 })

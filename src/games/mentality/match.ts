@@ -106,3 +106,42 @@ export function suggestion(prompt: Prompt, input: string): string | null {
   const i = closest(answers, typed, nearby)
   return i >= 0 ? prompt.answers[i]!.text : null
 }
+
+/**
+ * If what's typed looks like an answer that hasn't been finished ("chalkboa" for
+ * Chalkboard, "charles dic" for Charles Dickens), that answer; otherwise null. Used to
+ * stop a half-typed answer being submitted: the box shakes and offers the answer
+ * instead. This wins over typo forgiveness ("cashe" is close enough to Cashew to count,
+ * but it's clearly not finished); only an exact answer is never "unfinished".
+ */
+export function unfinished(prompt: Prompt, input: string): string | null {
+  if (!normalise(input)) return null
+  if (matchInput(prompt, input).exact) return null
+  const skip = questionWords(prompt)
+  // Unsquashed, unsingularised words: "chalkboa" shouldn't lose its last letter to the plural rule.
+  const raw = input
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+  const typed = [raw, ...forms(input, skip)].map(squash)
+  for (const a of prompt.answers) {
+    for (const f of [a.text, ...a.aliases].flatMap((form) => [form, ...forms(form, skip)])) {
+      const whole = squash(
+        f
+          .normalize('NFD')
+          .replace(/[̀-ͯ]/g, '')
+          .toLowerCase()
+          .replace(/&/g, ' and ')
+          .replace(/['’]/g, '')
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim(),
+      )
+      if (typed.some((t) => t.length >= 2 && t !== whole && whole.startsWith(t))) return a.text
+    }
+  }
+  return null
+}
