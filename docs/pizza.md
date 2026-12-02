@@ -25,12 +25,12 @@ It's a mobile-first web app (React + TypeScript + Vite), built so it can be wrap
 | Shuffled deck | Three piles seeded by the date, one per difficulty, so every player gets the same cards in the same order. The table always shows one Easy, one Medium and one Hard card, with three different letters |
 | Shout it out | Type it. The answer counts for whichever of the three cards it fits, and if it fits more than one it goes to the hardest |
 | Beat your friends to it | Beat the clock: **2:30** to fill all nine triangles |
-| Group agrees the card is impossible | **Shuffle** a card for the next one of the same difficulty (costs 5 seconds with the timer on). Keep shuffling the Hard card to build an all-Hard slice |
+| Group agrees the card is impossible | No skipping or shuffling: you have to think of an answer. Win a card and the next one of the same difficulty takes its place |
 | First to finish wins | Highest score wins the day's leaderboard |
 
 **Spelling.** Answers forgive about one typo in five letters, none on words under five letters: "marjorum", "dashsund" and "german sherpard" all count. An exact answer for any card is checked before typos, so a correct Easy answer never gets claimed by a Hard card it happens to look like. A bigger near-miss ("margerom") isn't counted, but "Do you mean "Marjoram"?" appears above the answer box; tap it to fill the answer in. It only offers a whole answer close to what you've typed, so it can't be used to fish for the list.
 
-**Shuffling.** Each difficulty's pile is dealt like a bag: every category of that difficulty comes up once, in a shuffled order, before any comes round again, and never twice in a row. Each category works through its own shuffled letters, so it comes back with a new letter, and a letter doesn't return within four cards where that can be avoided.
+**Dealing.** Each difficulty's pile is dealt like a bag: every category of that difficulty comes up once, in a shuffled order, before any comes round again, and never twice in a row. Each category works through its own shuffled letters, so it comes back with a new letter, and a letter doesn't return within four cards where that can be avoided.
 
 **Day to day.** Each difficulty has a fixed order of its categories, and each day opens its pile with the next three in that order (shuffled among themselves), so the first cards never repeat the last two days' openers, and the table never shows the same category two days running. Each category also steps five places along its own letters each day, so when it turns up again it's usually with a different letter. "Play again" deals step along the same way.
 

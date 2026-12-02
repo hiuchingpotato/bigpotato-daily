@@ -161,7 +161,7 @@ describe('the table', () => {
     expect(new Set(shown(table).map((p) => p.letter)).size).toBe(3)
   })
 
-  it('shuffling a card brings the next card of the same difficulty, never a letter already showing', () => {
+  it('a won card is replaced by the next card of the same difficulty, never a letter already showing', () => {
     let table = deal(piles)
     for (let n = 0; n < 25; n++) {
       const before = shown(table)[2]!

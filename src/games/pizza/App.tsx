@@ -4,7 +4,7 @@ import { PizzaSlice } from './components/PizzaSlice'
 import { PromptCard } from './components/PromptCard'
 import { puzzleNumber, requestedDay, todayKey, yesterdayKey } from './game/daily'
 import { clock, share, shareText, sliceCode } from './game/share'
-import { isComplete, POINTS, ROUND_SECONDS, score, SKIP_PENALTY_SECONDS, slotFor } from './game/slice'
+import { isComplete, POINTS, ROUND_SECONDS, score, slotFor } from './game/slice'
 import { TIMER_ENABLED, UNLIMITED_PLAYS } from './config'
 import { useDailyGame } from './game/useDailyGame'
 import { closestAnswer } from './game/validate'
@@ -131,11 +131,9 @@ function Intro({ player, isPast, onName, onStart }: { player: Player; isPast: bo
         <div><span className="chip chip--yellow" /> Medium <b>+{POINTS.yellow}</b> · bottom or middle</div>
         <div><span className="chip chip--red" /> Hard <b>+{POINTS.red}</b> · anywhere, and the only way to top it off</div>
         <div className="legend__note">
-          There’s always one Easy, one Medium and one Hard card. Shuffle a card for another of the same difficulty: keep
-          shuffling the Hard card to build an all-Hard pizza.{' '}
-          {TIMER_ENABLED
-            ? `Finish the slice for a bonus plus a point for every second left. Shuffling costs ${SKIP_PENALTY_SECONDS}s.`
-            : 'Finish the slice for a bonus. Shuffling is free.'}
+          There’s always one Easy, one Medium and one Hard card, and no skipping: think of an answer to win a card, and the
+          next one of the same difficulty takes its place.{' '}
+          {TIMER_ENABLED ? 'Finish the slice for a bonus plus a point for every second left.' : 'Finish the slice for a bonus.'}
         </div>
       </div>
       {isPast ? null : (
@@ -173,13 +171,13 @@ function Intro({ player, isPast, onName, onStart }: { player: Player; isPast: bo
 type Feedback = { kind: 'ok' | 'bad'; text: string; id: number } | null
 
 function Play({ game, onTyping }: { game: Game; onTyping: (typing: boolean) => void }) {
-  const { state, visiblePrompts, timeLeft, elapsed, submit, skip, end } = game
+  const { state, visiblePrompts, timeLeft, elapsed, submit, end } = game
   const [value, setValue] = useState('')
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [freshSlot, setFreshSlot] = useState<number | undefined>()
   const inputRef = useRef<HTMLInputElement>(null)
   // The keyboard stays down until the player taps the answer box, so the first thing
-  // they see is the cards. After that, keep it up between answers and skips.
+  // they see is the cards. After that, keep it up between answers.
   const typing = useRef(false)
   const prevSlice = useRef(state.slice)
 
@@ -265,10 +263,6 @@ function Play({ game, onTyping }: { game: Game; onTyping: (typing: boolean) => v
             key={p ? p.id : `empty-${pos}`}
             prompt={p}
             noRoom={p ? slotFor(state.slice, p.difficulty) === -1 : false}
-            onSkip={() => {
-              skip(pos)
-              if (typing.current) inputRef.current?.focus()
-            }}
           />
         ))}
       </div>

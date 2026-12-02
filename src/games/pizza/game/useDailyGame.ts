@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { TIMER_ENABLED } from '../config'
 import { load, save } from '../lib/storage'
 import { COLUMNS, generatePiles } from './daily'
-import { emptySlice, isComplete, place, ROUND_SECONDS, SKIP_PENALTY_SECONDS, slotFor } from './slice'
+import { emptySlice, isComplete, place, ROUND_SECONDS, slotFor } from './slice'
 import type { Difficulty, Prompt, Slice } from './types'
 import { matchAnswer } from './validate'
 
@@ -85,7 +85,7 @@ function settle(s: GameState, piles: Piles, now: number): GameState {
 }
 
 /**
- * Replaces the card in column `col` with the next card of the same difficulty, passing
+ * Replaces the card in column `col`, once it's won, with the next card of the same difficulty, passing
  * over any whose letter is already on the table so the three letters stay different.
  */
 export function drawInto(s: Pick<GameState, 'visible' | 'nextCard'>, col: number, piles: Piles): Pick<GameState, 'visible' | 'nextCard'> {
@@ -181,17 +181,6 @@ export function useDailyGame(dayKey: string) {
     [state, piles],
   )
 
-  /** Shuffle a card away for the next one of the same difficulty. */
-  const skip = useCallback(
-    (pos: number) => {
-      setState((s) => {
-        if (s.finished || s.startedAt === null || s.visible[pos]! < 0) return s
-        return settle({ ...s, ...drawInto(s, pos, piles), penalty: s.penalty + (TIMER_ENABLED ? SKIP_PENALTY_SECONDS : 0) }, piles, Date.now())
-      })
-    },
-    [piles],
-  )
-
   /** Ends the game now with whatever is in the slice. */
   const end = useCallback(() => setState((s) => (s.finished || s.startedAt === null ? s : finish(s, Date.now()))), [])
 
@@ -207,5 +196,5 @@ export function useDailyGame(dayKey: string) {
 
   const visiblePrompts = state.visible.map((i, col) => (i >= 0 ? piles[COLUMNS[col]!][i]! : null))
 
-  return { state, piles, visiblePrompts, timeLeft, elapsed, start, submit, skip, end, playAgain }
+  return { state, piles, visiblePrompts, timeLeft, elapsed, start, submit, end, playAgain }
 }
