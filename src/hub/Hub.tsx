@@ -6,6 +6,7 @@ import { herdPastDays, herdToday, type HerdDay } from '../games/herd/summary'
 import { CowHead, HerdOutcomeLabel } from '../games/herd/CowHead'
 import { mentalityPastDays, mentalityToday, type MentalityDay } from '../games/mentality/summary'
 import { pizzaPastDays, pizzaToday } from '../games/pizza/summary'
+import { wheelSummary, type WheelDay, type WheelSummary } from '../games/wordwheel/summary'
 import { Link } from '../Link'
 import type { Route } from '../router'
 import type { GameId } from './GameTabs'
@@ -43,6 +44,17 @@ export function Hub() {
   const pizza = pizzaToday(now)
   const pizzaPast = pizzaPastDays(PAST_DAYS, now)
   const [closer, setCloser] = useState<CloserSummary | null | 'error'>(null)
+  const [wheel, setWheel] = useState<WheelSummary | null | 'error'>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    wheelSummary(PAST_DAYS)
+      .then((w) => !cancelled && setWheel(w))
+      .catch(() => !cancelled && setWheel('error'))
+    return () => {
+      cancelled = true
+    }
+  }, [day])
 
   useEffect(() => {
     let cancelled = false
@@ -58,6 +70,7 @@ export function Hub() {
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
   const next: Action = { kind: 'countdown', label: 'Next in', value: timeUntil(midnight, now) }
   const closerOk = closer && closer !== 'error' ? closer : null
+  const wheelOk = wheel && wheel !== 'error' ? wheel : null
   const herd = herdToday(now)
   const herdPast = herdPastDays(PAST_DAYS, now)
   const mentality = mentalityToday(now)
@@ -83,6 +96,37 @@ export function Hub() {
       </header>
 
       <main className="hub__games">
+        <h2 className="hub__section">Puzzles</h2>
+        <GameRow label="Word Wheel">
+          <TodayCard
+            route="wordwheel"
+            art="wordwheel/card.svg"
+            mascot="wordwheel/tato-bonus.png"
+            name="Word Wheel"
+            kicker="Nine-letter wheel"
+            difficulty={3}
+            blurb="Make words with the middle letter. One word uses all nine."
+            number={wheelOk?.today.no ?? null}
+            date={shortDate(now)}
+            streak={wheelOk?.streak ?? null}
+            result={wheel === 'error' ? 'Couldn’t load today’s wheel' : wheelOk ? wheelResult(wheelOk.today) : null}
+            action={wheelOk?.today.done ? next : PLAY}
+          />
+          {wheelOk?.past.map((w) => (
+            <PastCard
+              key={w.no}
+              route="wordwheel"
+              search={`puzzle=${w.no}`}
+              date={shortDate(w.date)}
+              number={w.no}
+              status={wheelResult(w) ?? 'Not played'}
+              done={w.done}
+            />
+          ))}
+          <MoreCard game="wordwheel" />
+        </GameRow>
+
+        <h2 className="hub__section">Games</h2>
         <GameRow label="P for Pizza">
           <TodayCard
             route="pizza"
@@ -205,6 +249,11 @@ export function Hub() {
       </main>
     </div>
   )
+}
+
+function wheelResult(w: WheelDay): string | null {
+  if (!w.found && !w.revealed) return null
+  return `${w.found}/${w.total} words${w.rank ? ` · ${w.rank}` : ''}`
 }
 
 function mentalityResult(m: MentalityDay): ReactNode {

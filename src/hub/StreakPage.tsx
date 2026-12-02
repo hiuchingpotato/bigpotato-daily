@@ -3,6 +3,7 @@ import { closerHistory, type CloserHistory } from '../games/closer/summary'
 import { CowHead } from '../games/herd/CowHead'
 import { herdHistory } from '../games/herd/summary'
 import { mentalityHistory } from '../games/mentality/summary'
+import { wheelHistory, type WheelHistory } from '../games/wordwheel/summary'
 import { todayKey } from '../games/pizza/game/daily'
 import { pizzaHistory } from '../games/pizza/summary'
 import { Link } from '../Link'
@@ -149,6 +150,29 @@ function herdView(now: Date): View {
   }
 }
 
+function wheelView(h: WheelHistory, now: Date): View {
+  const today = todayKey(now)
+  const days = new Map<string, DayCell>()
+  for (const d of h.days) {
+    const day = todayKey(d.date)
+    const search = day === today ? '' : `puzzle=${d.no}`
+    const status: Status = d.done ? 'done' : d.found || d.revealed ? 'started' : day === today ? 'today' : 'missed'
+    days.set(day, { status, detail: d.found ? `${d.found}` : undefined, search })
+  }
+  return {
+    name: 'Word Wheel',
+    tiles: [
+      { label: 'Day streak', value: `🔥 ${h.streak}` },
+      { label: 'Wheels finished', value: `${h.finished}` },
+      { label: 'Top spuds', value: `${h.topSpuds}` },
+      { label: 'Best streak', value: plural(h.bestStreak, 'day') },
+    ],
+    first: h.days[0] ? todayKey(h.days[0].date) : today,
+    today,
+    days,
+  }
+}
+
 function closerView(h: CloserHistory, now: Date): View {
   const today = todayKey(now)
   const days = new Map<string, DayCell>()
@@ -191,7 +215,7 @@ export function StreakPage() {
         <h1 className="hub__page-title">Streak</h1>
       </header>
 
-      <GameTabs id="streak" panes={{ pizza: <GameStats game="pizza" />, closer: <GameStats game="closer" />, 'herd-mentality': <GameStats game="herd-mentality" />, herd: <GameStats game="herd" /> }} />
+      <GameTabs id="streak" panes={{ wordwheel: <GameStats game="wordwheel" />, pizza: <GameStats game="pizza" />, closer: <GameStats game="closer" />, 'herd-mentality': <GameStats game="herd-mentality" />, herd: <GameStats game="herd" /> }} />
     </div>
   )
 }
@@ -202,11 +226,10 @@ function GameStats({ game }: { game: GameId }) {
   const [view, setView] = useState<View | null | 'error'>(() => (game === 'pizza' ? pizzaView(now) : game === 'herd' ? herdView(now) : game === 'herd-mentality' ? mentalityView(now) : null))
 
   useEffect(() => {
-    if (game !== 'closer') return
+    if (game !== 'closer' && game !== 'wordwheel') return
     let cancelled = false
-    closerHistory(now)
-      .then((h) => !cancelled && setView(closerView(h, now)))
-      .catch(() => !cancelled && setView('error'))
+    const load = game === 'closer' ? closerHistory(now).then((h) => closerView(h, now)) : wheelHistory(now).then((h) => wheelView(h, now))
+    load.then((v) => !cancelled && setView(v)).catch(() => !cancelled && setView('error'))
     return () => {
       cancelled = true
     }
@@ -313,6 +336,8 @@ function Calendar({ view, route }: { view: View; route: GameId }) {
       <p className="cal__note">
         {route === 'closer' ? (
           'Numbers are guesses. '
+        ) : route === 'wordwheel' ? (
+          'Numbers are words found. '
         ) : route === 'herd' ? (
           <>
             <CowHead /> in the herd, <CowHead pink /> pink cow.{' '}

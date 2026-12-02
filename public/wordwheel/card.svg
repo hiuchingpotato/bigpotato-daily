@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+  <!-- Word Wheel's hub card: the game's dotted cyan board with a letter wheel, high up so it shows above the card's panel. -->
+  <defs>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="11" cy="11" r="2.6" fill="#fff" fill-opacity=".3"/>
+    </pattern>
+  </defs>
+  <rect width="400" height="300" fill="#00A8EA"/>
+  <rect width="400" height="300" fill="url(#dots)"/>
+  <g transform="translate(262 62)" font-family="Asap Condensed, Arial Narrow, sans-serif" font-weight="900" font-size="22" text-anchor="middle" stroke="#130C0E" stroke-width="3">
+    <circle r="54" fill="#fff" fill-opacity=".16" stroke-dasharray="6 5" stroke-opacity=".45"/>
+    <g fill="#fff">
+      <circle cx="0" cy="-40" r="15"/><circle cx="28" cy="-28" r="15"/><circle cx="40" cy="0" r="15"/><circle cx="28" cy="28" r="15"/>
+      <circle cx="0" cy="40" r="15"/><circle cx="-28" cy="28" r="15"/><circle cx="-40" cy="0" r="15"/><circle cx="-28" cy="-28" r="15"/>
+    </g>
+    <circle r="19" fill="#EF3373"/>
+    <g fill="#130C0E" stroke="none">
+      <text x="0" y="-32">W</text><text x="28" y="-20">O</text><text x="40" y="8">R</text><text x="28" y="36">D</text>
+      <text x="0" y="48">E</text><text x="-28" y="36">L</text><text x="-40" y="8">H</text><text x="-28" y="-20">S</text>
+      <text x="0" y="9" fill="#fff" font-size="26">A</text>
+    </g>
+  </g>
+  <g transform="translate(120 52)" stroke="#130C0E" stroke-width="3">
+    <circle r="22" fill="#FFEA39"/><circle cx="46" cy="-18" r="12" fill="#fff"/><circle cx="-10" cy="44" r="9" fill="#EF3373"/>
+  </g>
+</svg>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 const ALL_GAMES = [
+  { id: 'wordwheel', name: 'Wheel' },
   { id: 'pizza', name: 'P for Pizza' },
   { id: 'closer', name: 'Closer' },
   { id: 'herd-mentality', name: 'Herd' },

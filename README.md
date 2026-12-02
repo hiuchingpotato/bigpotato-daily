@@ -2,6 +2,7 @@
 
 Big Potato's daily puzzles in one mobile-first web app (React + TypeScript + Vite):
 
+- **Word Wheel** at `/wordwheel/` — make words of four or more letters from a nine-letter wheel, every one using the middle letter; one word uses all nine. From the Word Wheel artifact, with a puzzle a day from 1 November 2026 (below). It sits under its own **Puzzles** heading at the top of the home page.
 - **P for Pizza** at `/pizza/` — match letters to categories and build the biggest slice. See [docs/pizza.md](docs/pizza.md).
 - **Closer** at `/closer/` — guess the secret word; every guess shows how close you are in meaning. See [docs/closer.md](docs/closer.md).
 - **Herd Mentality** at `/herd-mentality/` — six questions a day, 45 seconds each; say what most people would say. The reverse of [Krillion](https://krillion.io/), which rewards the rarest answer. Common answers gather cows into your herd, niche ones bring a pink cow (below).
@@ -36,6 +37,11 @@ Without the data, the home page shows "Couldn’t load today’s puzzle" for Clo
 - **Styles.** Each stylesheet is scoped to its own screen. Page-level rules (CSS variables, `body`) match through `:root:has(.game-pizza)` / `:root:has(.game-closer)` / `:root:has(.hub)`, and everything else is nested under the wrapper class. The games use the same variable names for different things (`--ink` is Closer's background and P for Pizza's text), so don't move them back to a bare `:root`.
 - **Home page data.** Each game has a `summary.ts` that reads its own saved data: P for Pizza from localStorage (`pfp:*`), Closer from IndexedDB (`closer/v2/*`). Each game shows its streak by its own rules. Closer's data still never leaves the device.
 
+## Word Wheel
+
+- **The game** is the Word Wheel artifact's own page and code, brought in as is: `markup.ts` is its HTML, `engine.ts` its plain-DOM game logic (mounted into the route's root and cleaned up on the way out), `wordwheel.css` its styles, scoped to the game and laid out as one phone-width column at every screen size. Its data and art live in `public/wordwheel/`: `puzzles.json` (the daily wheels, words and bonus words), `dict.json` (WordNet definitions and how rare each word is; 1.2 MB, loaded after the wheel) and the Tato mascots.
+- **Progress** stays in the artifact's localStorage keys: `ww1:p<number>` per puzzle and `ww1:g` for the days played and the sound setting. `summary.ts` reads them for the home card (words found, rank, streak), the past days and the Streak page's Wheel tab. Past puzzles open as `/wordwheel/?puzzle=N`.
+
 ## Herd Mentality
 
 - **Questions** (`src/games/mentality/questions.ts`) are this game's own bank of 268: about 70% that UK and US players share (both countries' answers in one list, with aliases like crisps/chips), and 30% that anyone in the world can answer, where non-western answers carry real weight (naan, Diwali, biryani…). Each day mixes four shared and two world questions, from launch (14 November 2026, the same day as Herd vs The world, so there are older games to go back to), never the same question as that day's Herd vs The world. The weights are estimates, not survey data.
@@ -62,12 +68,14 @@ src/
   hub/                 the home page, the leaderboard and streak & calendar pages, and the arched title
   games/pizza/         P for Pizza (app, game logic, Supabase leaderboard, summary.ts)
   games/closer/        Closer (app, game logic, canvas board, summary.ts)
+  games/wordwheel/     Word Wheel (artifact page, game logic, styles, summary.ts)
   games/mentality/     Herd Mentality (app, field and cows, scoring, summary.ts)
   games/herd/          Herd vs The world (app, prompts, AI herd and results, summary.ts)
 public/closer/         Closer's marker art, and its built data (gitignored)
 public/hub/            web-sized card artwork for the home page
 public/herd/           the cows and the cow-print card background
 public/herd-mentality/ Herd Mentality's grass card background
+public/wordwheel/      Word Wheel's puzzles, dictionary, mascots and card art
 supabase/migrations/   P for Pizza leaderboard schema
 tools/closer/          Closer's data pipeline (Python) and git hooks
 scripts/closer/        Closer's preview renderers

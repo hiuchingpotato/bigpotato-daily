@@ -201,6 +201,16 @@ body:has(.hub) {
 
   /* ─── Game rows ──────────────────────────────────────── */
 
+  /* "Puzzles", "Games": headings between the rows. */
+  .hub__section {
+    margin: 8px 4px -2px;
+    font-family: var(--hub-font-head);
+    font-size: 1.05rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--hub-outline);
+  }
+
   .hub__games {
     display: grid;
     /* minmax(0, ...) so a row can't grow to fit its cards; it scrolls instead. */
@@ -476,6 +486,17 @@ body:has(.hub) {
 
   .card--herd .card__play {
     background: #e2399a;
+  }
+
+  .card--wordwheel .card__play {
+    background: #ef3373;
+  }
+
+  /* A tall potato rather than a wide one: narrower, sitting a little higher. */
+  .card--wordwheel .card__mascot {
+    width: 50px;
+    bottom: -30px;
+    right: calc(100% + 2px);
   }
 
   .card--herd-mentality .card__play {
