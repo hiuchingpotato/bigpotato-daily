@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { CATEGORIES } from './categories'
-import { DECK_SIZE, generateDeck, LAUNCH_DAY, previousDayKeys, puzzleNumber, requestedDay, VISIBLE_PROMPTS } from './daily'
+import { COLUMNS, generatePiles, LAUNCH_DAY, PILE_SIZE, previousDayKeys, puzzleNumber, requestedDay } from './daily'
 import { emptySlice, isComplete, MAX_SCORE, place, score, slotFor } from './slice'
 import type { Difficulty, Prompt, WonTriangle } from './types'
-import { answersForLetter, matchAnswer, normalise } from './validate'
+import { deal, drawInto } from './useDailyGame'
+import { answersForLetter, closestAnswer, matchAnswer, normalise } from './validate'
 
 const tri = (difficulty: Difficulty): WonTriangle => ({
   prompt: { id: 'x', categoryId: 'animals', categoryName: 'Animals', difficulty, letter: 'A' },
@@ -36,31 +37,33 @@ describe('matchAnswer', () => {
   })
 })
 
-describe('generateDeck', () => {
-  const deck = generateDeck('2026-10-01')
+describe('generatePiles', () => {
+  const piles = generatePiles('2026-10-01')
 
   it('is deterministic per day and differs across days', () => {
-    expect(generateDeck('2026-10-01')).toEqual(deck)
-    expect(generateDeck('2026-10-02')).not.toEqual(deck)
+    expect(generatePiles('2026-10-01')).toEqual(piles)
+    expect(generatePiles('2026-10-02')).not.toEqual(piles)
   })
-  it('has the full deck size with a mix of colours', () => {
-    expect(deck).toHaveLength(DECK_SIZE)
-    const reds = deck.filter((p) => p.difficulty === 'red').length
-    expect(reds).toBeGreaterThanOrEqual(DECK_SIZE / 5)
+  it('has a full pile for each difficulty, every card that difficulty', () => {
+    for (const colour of COLUMNS) {
+      expect(piles[colour]).toHaveLength(PILE_SIZE)
+      expect(piles[colour].every((p) => p.difficulty === colour)).toBe(true)
+    }
   })
-  it('never shows two prompts with the same category or letter at once', () => {
+  it('never repeats a card in a pile, and a shuffle always brings a new category and letter', () => {
     for (let d = 0; d < 60; d++) {
       const day = new Date(Date.UTC(2026, 9, 1 + d)).toISOString().slice(0, 10)
-      const deck: Prompt[] = generateDeck(day)
-      for (let i = 0; i + VISIBLE_PROMPTS <= deck.length; i++) {
-        const w = deck.slice(i, i + VISIBLE_PROMPTS)
-        expect(new Set(w.map((p) => p.categoryId)).size).toBe(VISIBLE_PROMPTS)
-        expect(new Set(w.map((p) => p.letter)).size).toBe(VISIBLE_PROMPTS)
+      for (const pile of Object.values(generatePiles(day)) as Prompt[][]) {
+        expect(new Set(pile.map((p) => `${p.categoryId}:${p.letter}`)).size).toBe(pile.length)
+        for (let i = 1; i < pile.length; i++) {
+          expect(pile[i]!.categoryId).not.toBe(pile[i - 1]!.categoryId)
+          expect(pile[i]!.letter).not.toBe(pile[i - 1]!.letter)
+        }
       }
     }
   })
   it('only deals letters that have answers', () => {
-    for (const p of deck) {
+    for (const p of Object.values(piles).flat()) {
       const cat = CATEGORIES.find((c) => c.id === p.categoryId)!
       expect(answersForLetter(cat, p.letter).length).toBeGreaterThanOrEqual(3)
     }
@@ -111,5 +114,59 @@ describe('past days', () => {
     expect(requestedDay('?day=2026-09-01', today)).toBeNull()
     expect(requestedDay('?day=nonsense', today)).toBeNull()
     expect(requestedDay('', today)).toBeNull()
+  })
+})
+
+describe('the table', () => {
+  const piles = generatePiles('2026-10-01')
+  const shown = (t: { visible: number[] }) => t.visible.map((i, col) => piles[COLUMNS[col]!][i]!)
+
+  it('deals one Easy, one Medium and one Hard card, all different letters', () => {
+    const table = deal(piles)
+    expect(shown(table).map((p) => p.difficulty)).toEqual(['green', 'yellow', 'red'])
+    expect(new Set(shown(table).map((p) => p.letter)).size).toBe(3)
+  })
+
+  it('shuffling a card brings the next card of the same difficulty, never a letter already showing', () => {
+    let table = deal(piles)
+    for (let n = 0; n < 25; n++) {
+      const before = shown(table)[2]!
+      table = drawInto(table, 2, piles)
+      const cards = shown(table)
+      expect(cards[2]!.difficulty).toBe('red')
+      expect(cards[2]!.id).not.toBe(before.id)
+      expect(new Set(cards.map((p) => p.letter)).size).toBe(3)
+    }
+  })
+
+  it('runs a pile dry rather than switching difficulty', () => {
+    let table = deal(piles)
+    for (let n = 0; n < PILE_SIZE + 5; n++) table = drawInto(table, 0, piles)
+    expect(table.visible[0]).toBe(-1)
+    expect(table.nextCard[0]).toBe(PILE_SIZE)
+  })
+})
+
+describe('spelling help', () => {
+  const dogs = CATEGORIES.find((c) => c.answers.some((a) => a.split('|').includes('dachshund')))!.id
+  const herbs = CATEGORIES.find((c) => c.answers.some((a) => a.split('|').includes('marjoram')))!.id
+
+  it('forgives everyday misspellings, more on longer answers', () => {
+    expect(matchAnswer(herbs, 'M', 'marjorum')).toBe('marjoram')
+    expect(matchAnswer(dogs, 'D', 'dashsund')).toBe('dachshund')
+    expect(matchAnswer(dogs, 'G', 'german sherpard')).toBe('german shepherd')
+  })
+
+  it('still rejects short words that are a different word', () => {
+    expect(matchAnswer(herbs, 'M', 'mind')).toBeNull()
+    // Three slips from Marjoram, and nowhere near Mustard.
+    expect(matchAnswer(herbs, 'M', 'margerom')).toBeNull()
+  })
+
+  it('offers a near-miss it won’t count as "Do you mean …?"', () => {
+    expect(closestAnswer(dogs, 'D', 'dacsund')).toBe('dachshund')
+    expect(closestAnswer(herbs, 'M', 'margerom')).toBe('marjoram')
+    expect(closestAnswer(dogs, 'D', 'dachshund')).toBeNull()
+    expect(closestAnswer(dogs, 'D', 'zzzzzzzz')).toBeNull()
   })
 })

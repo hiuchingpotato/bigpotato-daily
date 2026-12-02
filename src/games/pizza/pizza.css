@@ -638,6 +638,21 @@ h2,
   animation: shake 0.3s;
 }
 
+/* "Do you mean …?" in place of the feedback line: tap to fill the answer in. */
+.answer__guide {
+  padding: 2px 12px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: #fadf45;
+  color: inherit;
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  animation: pop 0.2s ease-out;
+}
+
 /* ─── Done ─────────────────────────────────────────────── */
 
 .done__slice {

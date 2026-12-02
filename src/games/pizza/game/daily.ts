@@ -1,18 +1,18 @@
 import { CATEGORIES } from './categories'
-import { createRng, hashString, pick, shuffle } from './rng'
+import { createRng, hashString, pick } from './rng'
 import type { Category, Difficulty, Prompt } from './types'
 import { answersForLetter } from './validate'
 
 /** Puzzle #1 went live on this date. */
 export const LAUNCH_DAY = '2026-09-30'
-export const DECK_SIZE = 45
-export const VISIBLE_PROMPTS = 3
 
 /** A letter only appears against a category if there are at least this many answers for it. */
 const MIN_ANSWERS: Record<Difficulty, number> = { green: 8, yellow: 4, red: 3 }
 
-/** Every block of five cards contains this colour mix, shuffled. */
-const COLOUR_BLOCK: Difficulty[] = ['green', 'green', 'yellow', 'yellow', 'red']
+/** The three cards on the table, top to bottom: always one Easy, one Medium and one Hard. */
+export const COLUMNS: Difficulty[] = ['green', 'yellow', 'red']
+/** Cards in each difficulty's pile: plenty to shuffle through. */
+export const PILE_SIZE = 40
 
 /** The player's local calendar date as YYYY-MM-DD. A new puzzle drops at local midnight. */
 export function todayKey(now = new Date()): string {
@@ -64,38 +64,29 @@ function eligibleLetters(category: Category): string[] {
 const LETTERS_BY_CATEGORY = new Map(CATEGORIES.map((c) => [c.id, eligibleLetters(c)]))
 
 /**
- * The day's deck: the same ordered list of category/letter prompts for every player.
- * No two prompts within any window of three share a category or a letter, so the
- * three prompts on screen are always distinct.
+ * The day's three piles, one per difficulty: the same ordered cards for every player.
+ * Each card on the table comes from its own pile, so the Easy card is always Easy and
+ * shuffling it brings the next Easy card. Within a pile no category/letter pair repeats,
+ * and neighbouring cards never share a category or a letter, so a shuffle always
+ * brings something new.
  */
-export function generateDeck(dayKey: string): Prompt[] {
-  const rng = createRng(hashString(`p-for-pizza:${dayKey}`))
-  const byColour: Record<Difficulty, Category[]> = { green: [], yellow: [], red: [] }
-  for (const c of CATEGORIES) byColour[c.difficulty].push(c)
-
-  const deck: Prompt[] = []
-  const used = new Set<string>()
-  while (deck.length < DECK_SIZE) {
-    for (const colour of shuffle(rng, COLOUR_BLOCK)) {
-      if (deck.length >= DECK_SIZE) break
-      const recent = deck.slice(-(VISIBLE_PROMPTS - 1))
-      for (let attempt = 0; attempt < 50; attempt++) {
-        const category = pick(rng, byColour[colour])
-        const letter = pick(rng, LETTERS_BY_CATEGORY.get(category.id)!)
-        const key = `${category.id}:${letter}`
-        const clashes = recent.some((p) => p.categoryId === category.id || p.letter === letter)
-        if (used.has(key) || clashes) continue
-        used.add(key)
-        deck.push({
-          id: `${deck.length}`,
-          categoryId: category.id,
-          categoryName: category.name,
-          difficulty: category.difficulty,
-          letter,
-        })
-        break
-      }
+export function generatePiles(dayKey: string): Record<Difficulty, Prompt[]> {
+  const piles = {} as Record<Difficulty, Prompt[]>
+  for (const colour of COLUMNS) {
+    const rng = createRng(hashString(`p-for-pizza:${dayKey}:${colour}`))
+    const categories = CATEGORIES.filter((c) => c.difficulty === colour)
+    const pile: Prompt[] = []
+    const used = new Set<string>()
+    for (let attempt = 0; pile.length < PILE_SIZE && attempt < PILE_SIZE * 200; attempt++) {
+      const category = pick(rng, categories)
+      const letter = pick(rng, LETTERS_BY_CATEGORY.get(category.id)!)
+      const key = `${category.id}:${letter}`
+      const prev = pile[pile.length - 1]
+      if (used.has(key) || (prev && (prev.categoryId === category.id || prev.letter === letter))) continue
+      used.add(key)
+      pile.push({ id: `${colour}-${pile.length}`, categoryId: category.id, categoryName: category.name, difficulty: colour, letter })
     }
+    piles[colour] = pile
   }
-  return deck
+  return piles
 }

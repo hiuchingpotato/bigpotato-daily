@@ -73,10 +73,41 @@ function variants(word: string): string[] {
 }
 
 /**
- * Returns the canonical answer if `input` is a valid answer for the category starting with `letter`,
- * otherwise null. Tolerates plurals, spacing and small typos on longer words.
+ * How many typos an answer this long (letters, ignoring spaces) can carry and still count:
+ * none on short words, where a slip is usually a different word, then about one in five
+ * letters ("marjorum", "dashsund", "german sherpard").
  */
-export function matchAnswer(categoryId: string, letter: string, input: string): string | null {
+export function typoAllowance(length: number): number {
+  return length >= 12 ? 3 : length >= 8 ? 2 : length >= 5 ? 1 : 0
+}
+
+/** A looser reach, for offering "Do you mean …?" rather than counting it. */
+function guideReach(length: number): number {
+  return length >= 10 ? 4 : length >= 6 ? 3 : length >= 4 ? 2 : 0
+}
+
+/** The nearest answer starting with `letter`, within `reach` typos, and how far off it is. */
+function nearest(category: Category, letter: string, guess: string, reach: (n: number) => number): { entry: Entry; dist: number } | null {
+  const squashed = guess.replace(/ /g, '')
+  const allowed = reach(squashed.length)
+  if (allowed === 0) return null
+  let best: { entry: Entry; dist: number } | null = null
+  for (const e of entriesFor(category)) {
+    if (!e.alias.startsWith(letter)) continue
+    // Both words need to be long enough for that many slips: "margerom" mustn't reach "mustard".
+    const cap = Math.min(allowed, reach(e.squashed.length))
+    if (cap === 0) continue
+    const d = editDistance(squashed, e.squashed, cap)
+    if (d <= cap && (!best || d < best.dist)) best = { entry: e, dist: d }
+  }
+  return best
+}
+
+/**
+ * Returns the canonical answer if `input` is a valid answer for the category starting with `letter`,
+ * otherwise null. Tolerates plurals, spacing and typos (more on longer words).
+ */
+export function matchAnswer(categoryId: string, letter: string, input: string, typos = true): string | null {
   const category = CATEGORY_BY_ID[categoryId]
   const guess = normalise(input)
   const l = letter.toLowerCase()
@@ -91,17 +122,19 @@ export function matchAnswer(categoryId: string, letter: string, input: string): 
     if (hit) return hit.canonical
   }
 
-  const squashedGuess = guess.replace(/ /g, '')
-  const tolerance = squashedGuess.length >= 9 ? 2 : squashedGuess.length >= 5 ? 1 : 0
-  if (tolerance === 0) return null
-  let best: Entry | null = null
-  let bestDist = tolerance + 1
-  for (const e of candidates) {
-    const d = editDistance(squashedGuess, e.squashed, tolerance)
-    if (d < bestDist) {
-      best = e
-      bestDist = d
-    }
-  }
-  return best ? best.canonical : null
+  if (!typos) return null
+  return nearest(category, l, guess, typoAllowance)?.entry.canonical ?? null
+}
+
+/**
+ * "Do you mean …?": the answer `input` is a near-miss of, for a card it doesn't already
+ * count for. Only ever offers a whole answer close to what's been typed, so it can't be
+ * used to fish for the list.
+ */
+export function closestAnswer(categoryId: string, letter: string, input: string): string | null {
+  const category = CATEGORY_BY_ID[categoryId]
+  const guess = normalise(input)
+  const l = letter.toLowerCase()
+  if (!category || !guess.startsWith(l) || matchAnswer(categoryId, letter, input)) return null
+  return nearest(category, l, guess, guideReach)?.entry.canonical ?? null
 }

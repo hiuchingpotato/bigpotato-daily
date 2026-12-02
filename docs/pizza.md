@@ -22,11 +22,13 @@ It's a mobile-first web app (React + TypeScript + Vite), built so it can be wrap
 
 | Board game | Daily puzzle |
 | --- | --- |
-| Shuffled deck | A deck seeded by the date, so every player gets the same cards in the same order |
+| Shuffled deck | Three piles seeded by the date, one per difficulty, so every player gets the same cards in the same order. The table always shows one Easy, one Medium and one Hard card, with three different letters |
 | Shout it out | Type it. The answer counts for whichever of the three cards it fits, and if it fits more than one it goes to the hardest |
 | Beat your friends to it | Beat the clock: **2:30** to fill all nine triangles |
-| Group agrees the card is impossible | **Skip** a card and lose 5 seconds |
+| Group agrees the card is impossible | **Shuffle** a card for the next one of the same difficulty (costs 5 seconds with the timer on). Keep shuffling the Hard card to build an all-Hard slice |
 | First to finish wins | Highest score wins the day's leaderboard |
+
+**Spelling.** Answers forgive about one typo in five letters, none on words under five letters: "marjorum", "dashsund" and "german sherpard" all count. An exact answer for any card is checked before typos, so a correct Easy answer never gets claimed by a Hard card it happens to look like. A bigger near-miss ("margerom") isn't counted, but "Do you mean "Marjoram"?" appears above the answer box; tap it to fill the answer in. It only offers a whole answer close to what you've typed, so it can't be used to fish for the list.
 
 **Scoring.** Green triangles are worth 10, yellow 20 and red 30. Filling the whole slice adds a 50-point bonus plus 1 point for every second left on the clock. The maximum is 470.
 
@@ -58,8 +60,8 @@ With no Supabase config, the leaderboard only saves scores in the current browse
 src/
   game/
     categories.ts    category card data: colour and accepted answers (aliases joined with |)
-    daily.ts         seeded daily deck and puzzle numbering
-    validate.ts      answer matching: accents, plurals, "the", small typos
+    daily.ts         seeded daily piles (one per difficulty) and puzzle numbering
+    validate.ts      answer matching: accents, plurals, "the", typos (about one in five letters), "Do you mean …?"
     slice.ts         slot rules, placement and scoring
     useDailyGame.ts  game state, timer and persistence (React hook)
     share.ts         emoji result for sharing

@@ -23,8 +23,14 @@ export function PromptCard({ prompt, noRoom, onSkip, flash }: Props) {
           {noRoom ? 'No room in your slice' : `${LABEL[prompt.difficulty]} · +${POINTS[prompt.difficulty]}`}
         </div>
       </div>
-      <button type="button" className="prompt__skip" onClick={onSkip} aria-label={`Skip ${prompt.categoryName} ${prompt.letter} (−5 seconds)`}>
-        Skip
+      {/* Swaps this card for the next one of the same difficulty. */}
+      <button
+        type="button"
+        className="prompt__skip"
+        onClick={onSkip}
+        aria-label={`Shuffle ${prompt.categoryName} ${prompt.letter} for another ${LABEL[prompt.difficulty]} card`}
+      >
+        <span aria-hidden="true">↻</span> Shuffle
       </button>
     </div>
   )

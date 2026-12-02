@@ -7,6 +7,7 @@ import { share, shareText, sliceCode } from './game/share'
 import { isComplete, POINTS, ROUND_SECONDS, score, SKIP_PENALTY_SECONDS, slotFor } from './game/slice'
 import { TIMER_ENABLED, UNLIMITED_PLAYS } from './config'
 import { useDailyGame } from './game/useDailyGame'
+import { closestAnswer } from './game/validate'
 import { leaderboard } from './lib/leaderboard'
 import { getPlayer, getStats, recordResult, setPlayerName, type Player } from './lib/storage'
 import { Link } from '../../Link'
@@ -130,9 +131,11 @@ function Intro({ player, isPast, onName, onStart }: { player: Player; isPast: bo
         <div><span className="chip chip--yellow" /> Medium <b>+{POINTS.yellow}</b> · bottom or middle</div>
         <div><span className="chip chip--red" /> Hard <b>+{POINTS.red}</b> · anywhere, and the only way to top it off</div>
         <div className="legend__note">
+          There’s always one Easy, one Medium and one Hard card. Shuffle a card for another of the same difficulty: keep
+          shuffling the Hard card to build an all-Hard pizza.{' '}
           {TIMER_ENABLED
-            ? `Finish the slice for a bonus plus a point for every second left. Skipping costs ${SKIP_PENALTY_SECONDS}s.`
-            : 'Finish the slice for a bonus. Skipping a card is free.'}
+            ? `Finish the slice for a bonus plus a point for every second left. Shuffling costs ${SKIP_PENALTY_SECONDS}s.`
+            : 'Finish the slice for a bonus. Shuffling is free.'}
         </div>
       </div>
       {isPast ? null : (
@@ -185,6 +188,32 @@ function Play({ game, onTyping }: { game: Game; onTyping: (typing: boolean) => v
     if (idx >= 0) setFreshSlot(idx)
     prevSlice.current = state.slice
   }, [state.slice])
+
+  // "Do you mean …?": a near-miss of an answer for a card on the table, offered a beat
+  // after typing stops. Hardest card first, like answers themselves.
+  const cardsKey = visiblePrompts.map((p) => p?.id ?? '-').join()
+  const [guide, setGuide] = useState<{ for: string; text: string | null }>({ for: '', text: null })
+  useEffect(() => {
+    const id = setTimeout(() => {
+      let text: string | null = null
+      for (const p of [...visiblePrompts].reverse()) {
+        if (!p || slotFor(state.slice, p.difficulty) === -1) continue
+        text = closestAnswer(p.categoryId, p.letter, value)
+        if (text) break
+      }
+      setGuide({ for: value, text: text && text[0]!.toUpperCase() + text.slice(1) })
+    }, 250)
+    return () => clearTimeout(id)
+    // The cards (by id) and the slice are what matter; visiblePrompts is a fresh array each render.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, cardsKey, state.slice])
+  const meant = value.trim() && guide.for === value ? guide.text : null
+  const acceptGuide = () => {
+    if (!meant) return
+    setValue(meant)
+    setFeedback(null)
+    inputRef.current?.focus()
+  }
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -241,8 +270,14 @@ function Play({ game, onTyping }: { game: Game; onTyping: (typing: boolean) => v
       </div>
 
       <form className="answer" onSubmit={onSubmit}>
-        <div key={feedback?.id} className={`answer__feedback ${feedback ? `answer__feedback--${feedback.kind}` : ''}`} aria-live="polite">
-          {feedback?.text ?? ' '}
+        <div key={feedback?.id} className={`answer__feedback ${feedback && !meant ? `answer__feedback--${feedback.kind}` : ''}`} aria-live="polite">
+          {meant ? (
+            <button type="button" className="answer__guide" onClick={acceptGuide} onMouseDown={(e) => e.preventDefault()}>
+              Do you mean <b>“{meant}”</b>?
+            </button>
+          ) : (
+            (feedback?.text ?? ' ')
+          )}
         </div>
         <div className="answer__row">
           <input

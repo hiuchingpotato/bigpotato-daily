@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { TIMER_ENABLED } from '../config'
 import { load, save } from '../lib/storage'
-import { generateDeck, VISIBLE_PROMPTS } from './daily'
+import { COLUMNS, generatePiles } from './daily'
 import { emptySlice, isComplete, place, ROUND_SECONDS, SKIP_PENALTY_SECONDS, slotFor } from './slice'
-import type { Prompt, Slice } from './types'
+import type { Difficulty, Prompt, Slice } from './types'
 import { matchAnswer } from './validate'
 
 export interface GameState {
   dayKey: string
   startedAt: number | null
-  /** Deck indexes of the prompts on the table; -1 once the deck runs dry. */
+  /**
+   * The three cards on the table, one per difficulty (Easy, Medium, Hard, as COLUMNS):
+   * each an index into that difficulty's pile, or -1 once the pile runs dry.
+   */
   visible: number[]
-  nextCard: number
+  /** The next card in each difficulty's pile. */
+  nextCard: number[]
   slice: Slice
   used: string[]
   penalty: number
@@ -25,15 +29,23 @@ export type SubmitResult =
   | { ok: true; prompt: Prompt; answer: string }
   | { ok: false; reason: 'used' | 'nope' | 'empty' }
 
+type Piles = Record<Difficulty, Prompt[]>
+
 const DIFFICULTY_RANK = { red: 0, yellow: 1, green: 2 } as const
 
-function freshState(dayKey: string, round = 0): GameState {
+/** The first card of each pile on the table, with no two sharing a letter. */
+export function deal(piles: Piles): Pick<GameState, 'visible' | 'nextCard'> {
+  let table: Pick<GameState, 'visible' | 'nextCard'> = { visible: COLUMNS.map(() => -1), nextCard: COLUMNS.map(() => 0) }
+  COLUMNS.forEach((_, col) => (table = drawInto(table, col, piles)))
+  return table
+}
+
+function freshState(dayKey: string, piles: Piles, round = 0): GameState {
   return {
     dayKey,
     round,
     startedAt: null,
-    visible: Array.from({ length: VISIBLE_PROMPTS }, (_, i) => i),
-    nextCard: VISIBLE_PROMPTS,
+    ...deal(piles),
     slice: emptySlice(),
     used: [],
     penalty: 0,
@@ -53,28 +65,47 @@ function finish(s: GameState, now: number): GameState {
   return { ...s, finished: true, secondsLeftAtFinish: Math.floor(secondsLeft(s, now)) }
 }
 
-/** Ends the game if the slice is full or nothing left on the table can fit. */
-function settle(s: GameState, deck: Prompt[], now: number): GameState {
+/** Ends the game if the slice is full, or no difficulty with room has a card left to play. */
+function settle(s: GameState, piles: Piles, now: number): GameState {
   if (isComplete(s.slice)) return finish(s, now)
-  const playable = s.visible.some((i) => i >= 0 && slotFor(s.slice, deck[i].difficulty) !== -1)
-  const deckLeft = s.nextCard < deck.length
-  if (!playable && !deckLeft) return finish(s, now)
-  return s
+  const canPlay = COLUMNS.some(
+    (colour, col) => slotFor(s.slice, colour) !== -1 && (s.visible[col]! >= 0 || s.nextCard[col]! < piles[colour].length),
+  )
+  return canPlay ? s : finish(s, now)
 }
 
-/** Replaces the card at `pos` with the next one from the pile. */
-function drawInto(s: GameState, pos: number, deckLength: number): Pick<GameState, 'visible' | 'nextCard'> {
+/**
+ * Replaces the card in column `col` with the next card of the same difficulty, passing
+ * over any whose letter is already on the table so the three letters stay different.
+ */
+export function drawInto(s: Pick<GameState, 'visible' | 'nextCard'>, col: number, piles: Piles): Pick<GameState, 'visible' | 'nextCard'> {
+  const pile = piles[COLUMNS[col]!]
+  const taken = new Set(s.visible.flatMap((i, c) => (c !== col && i >= 0 ? [piles[COLUMNS[c]!][i]!.letter] : [])))
+  let k = s.nextCard[col]!
+  while (k < pile.length && taken.has(pile[k]!.letter)) k++
   const visible = [...s.visible]
-  const hasCard = s.nextCard < deckLength
-  visible[pos] = hasCard ? s.nextCard : -1
-  return { visible, nextCard: hasCard ? s.nextCard + 1 : s.nextCard }
+  const nextCard = [...s.nextCard]
+  visible[col] = k < pile.length ? k : -1
+  nextCard[col] = Math.min(pile.length, k + 1)
+  return { visible, nextCard }
+}
+
+/** Games saved before the one-pile-per-difficulty deal: keep the slice, re-deal the table. */
+function restore(saved: Partial<GameState>, fresh: GameState): GameState {
+  const state = { ...fresh, ...saved }
+  if (!Array.isArray(saved.nextCard) || saved.visible?.length !== COLUMNS.length) return { ...state, visible: fresh.visible, nextCard: fresh.nextCard }
+  return state
 }
 
 export function useDailyGame(dayKey: string) {
   const storageKey = `pfp:game:${dayKey}`
-  const [state, setState] = useState<GameState>(() => ({ ...freshState(dayKey), ...load<Partial<GameState>>(storageKey, {}) }))
+  const pilesFor = (round: number) => generatePiles(round ? `${dayKey}~${round}` : dayKey)
+  const [state, setState] = useState<GameState>(() => {
+    const saved = load<Partial<GameState>>(storageKey, {})
+    return restore(saved, freshState(dayKey, pilesFor(saved.round ?? 0), saved.round ?? 0))
+  })
   const round = state.round
-  const deck = useMemo(() => generateDeck(round ? `${dayKey}~${round}` : dayKey), [dayKey, round])
+  const piles = useMemo(() => generatePiles(round ? `${dayKey}~${round}` : dayKey), [dayKey, round])
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => save(storageKey, state), [storageKey, state])
@@ -106,14 +137,16 @@ export function useDailyGame(dayKey: string) {
       // Like shouting in the real game: the answer counts for whichever card it fits.
       // If it fits several, take the hardest (highest scoring) one.
       const order = s.visible
-        .map((deckIndex, pos) => ({ deckIndex, pos }))
-        .filter(({ deckIndex }) => deckIndex >= 0 && slotFor(s.slice, deck[deckIndex].difficulty) !== -1)
-        .sort((a, b) => DIFFICULTY_RANK[deck[a.deckIndex].difficulty] - DIFFICULTY_RANK[deck[b.deckIndex].difficulty])
+        .map((index, pos) => ({ prompt: index >= 0 ? piles[COLUMNS[pos]!][index]! : null, pos }))
+        .filter((c): c is { prompt: Prompt; pos: number } => !!c.prompt && slotFor(s.slice, c.prompt.difficulty) !== -1)
+        .sort((a, b) => DIFFICULTY_RANK[a.prompt.difficulty] - DIFFICULTY_RANK[b.prompt.difficulty])
+
+      // An exact answer for any card beats a typo-forgiven one for a harder card.
+      const tries = [false, true].flatMap((typos) => order.map((c) => ({ ...c, typos })))
 
       let sawUsed = false
-      for (const { deckIndex, pos } of order) {
-        const prompt = deck[deckIndex]
-        const answer = matchAnswer(prompt.categoryId, prompt.letter, input)
+      for (const { prompt, pos, typos } of tries) {
+        const answer = matchAnswer(prompt.categoryId, prompt.letter, input, typos)
         if (!answer) continue
         const usedKey = `${prompt.categoryId}:${answer}`
         if (s.used.includes(usedKey)) {
@@ -124,35 +157,43 @@ export function useDailyGame(dayKey: string) {
         const at = Math.round((t - s.startedAt) / 1000)
         const next: GameState = {
           ...s,
-          ...drawInto(s, pos, deck.length),
+          ...drawInto(s, pos, piles),
           slice: place(s.slice, { prompt, answer, at }),
           used: [...s.used, usedKey],
         }
-        setState(settle(next, deck, t))
+        setState(settle(next, piles, t))
         return { ok: true, prompt, answer }
       }
       return { ok: false, reason: sawUsed ? 'used' : 'nope' }
     },
-    [state, deck],
+    [state, piles],
   )
 
+  /** Shuffle a card away for the next one of the same difficulty. */
   const skip = useCallback(
     (pos: number) => {
       setState((s) => {
-        if (s.finished || s.startedAt === null || s.visible[pos] < 0) return s
-        return settle({ ...s, ...drawInto(s, pos, deck.length), penalty: s.penalty + (TIMER_ENABLED ? SKIP_PENALTY_SECONDS : 0) }, deck, Date.now())
+        if (s.finished || s.startedAt === null || s.visible[pos]! < 0) return s
+        return settle({ ...s, ...drawInto(s, pos, piles), penalty: s.penalty + (TIMER_ENABLED ? SKIP_PENALTY_SECONDS : 0) }, piles, Date.now())
       })
     },
-    [deck],
+    [piles],
   )
 
   /** Ends the game now with whatever is in the slice. */
   const end = useCallback(() => setState((s) => (s.finished || s.startedAt === null ? s : finish(s, Date.now()))), [])
 
   /** Starts a new game straight away with a fresh deal. */
-  const playAgain = useCallback(() => setState((s) => ({ ...freshState(dayKey, s.round + 1), startedAt: Date.now() })), [dayKey])
+  const playAgain = useCallback(
+    () =>
+      setState((s) => {
+        const round = s.round + 1
+        return { ...freshState(dayKey, generatePiles(`${dayKey}~${round}`), round), startedAt: Date.now() }
+      }),
+    [dayKey],
+  )
 
-  const visiblePrompts = state.visible.map((i) => (i >= 0 ? deck[i] : null))
+  const visiblePrompts = state.visible.map((i, col) => (i >= 0 ? piles[COLUMNS[col]!][i]! : null))
 
-  return { state, deck, visiblePrompts, timeLeft, start, submit, skip, end, playAgain }
+  return { state, piles, visiblePrompts, timeLeft, start, submit, skip, end, playAgain }
 }
