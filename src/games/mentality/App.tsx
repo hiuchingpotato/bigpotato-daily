@@ -3,7 +3,7 @@ import { Link } from '../../Link'
 import { CowHead, OutcomeIcon } from '../herd/CowHead'
 import { Field, type FieldEvent } from './Field'
 import type { Prompt } from '../herd/prompts'
-import { suggestion, unfinished } from './match'
+import { check, suggestion } from './match'
 import {
   band,
   BAND_LABEL,
@@ -137,6 +137,8 @@ function Intro({ resumeAt, onStart }: { resumeAt: number; onStart: () => void })
 }
 
 /** One question against the clock. Whatever's typed when time runs out is the answer. */
+type Note = { for: string; kind: 'gibberish' | 'vague' } | { for: string; kind: 'fixed'; from: string }
+
 function Question({ n, prompt, deadline, onDone }: { n: number; prompt: Prompt; deadline: number; onDone: (text: string | null) => void }) {
   const [value, setValue] = useState('')
   const [now, setNow] = useState(() => Date.now())
@@ -174,15 +176,16 @@ function Question({ n, prompt, deadline, onDone }: { n: number; prompt: Prompt; 
     const id = setTimeout(() => setHint({ for: value, text: suggestion(prompt, value) }), 250)
     return () => clearTimeout(id)
   }, [value, prompt])
-  // A half-typed answer ("chalkboa") can't be sent: the box shakes and offers the answer.
-  const [nudge, setNudge] = useState<{ for: string; text: string } | null>(null)
+  // What happened when they last pressed enter, for as long as the box still says the same thing.
+  const [note, setNote] = useState<Note | null>(null)
   const [shaking, setShaking] = useState(false)
-  const half = nudge && nudge.for === value ? nudge.text : null
-  const meant = half ?? (hint.for === value ? hint.text : null)
+  // A misspelling we swapped for the answer: if they type it back, they meant it, so let it go.
+  const [keep, setKeep] = useState<string | null>(null)
+  const said = note && note.for === value ? note : null
+  const meant = said ? null : hint.for === value ? hint.text : null
   const accept = () => {
     if (!meant) return
     setValue(meant)
-    setNudge(null)
     input.current?.focus()
   }
 
@@ -191,14 +194,16 @@ function Question({ n, prompt, deadline, onDone }: { n: number; prompt: Prompt; 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
     if (!value.trim()) return
-    const looksHalf = unfinished(prompt, value)
-    if (looksHalf) {
-      setNudge({ for: value, text: looksHalf })
-      setShaking(true)
-      input.current?.focus()
-      return
-    }
-    submit()
+    const c = value === keep ? ({ kind: 'ok' } as const) : check(prompt, value)
+    if (c.kind === 'ok') return submit()
+    // Half-typed, misspelt or gibberish: never sent. The box shakes, and a near-miss is
+    // swapped for the answer it nearly is, ready to send with another press.
+    setShaking(true)
+    input.current?.focus()
+    if (c.kind === 'gibberish' || c.kind === 'vague') return setNote({ for: value, kind: c.kind })
+    if (c.kind === 'misspelt') setKeep(value)
+    setValue(c.answer)
+    setNote({ for: c.answer, kind: 'fixed', from: value })
   }
 
   return (
@@ -214,9 +219,9 @@ function Question({ n, prompt, deadline, onDone }: { n: number; prompt: Prompt; 
       <form className="hm-q__form" onSubmit={onSubmit}>
         <input
           ref={input}
-          className={`${half ? 'is-unfinished' : ''}${shaking ? ' is-shaking' : ''}`}
+          className={`${said?.kind === 'gibberish' || said?.kind === 'vague' ? 'is-unfinished' : ''}${shaking ? ' is-shaking' : ''}`}
           onAnimationEnd={() => setShaking(false)}
-          aria-invalid={half ? true : undefined}
+          aria-invalid={said?.kind === 'gibberish' || said?.kind === 'vague' ? true : undefined}
           aria-describedby="hm-q-hint"
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -232,9 +237,15 @@ function Question({ n, prompt, deadline, onDone }: { n: number; prompt: Prompt; 
         </button>
       </form>
       <p className="hm-q__hint" id="hm-q-hint" aria-live="polite">
-        {half ? <span className="hm-q__warn">That looks unfinished. </span> : null}
+        {said?.kind === 'gibberish' ? <span className="hm-q__warn">We can’t tell what that is. Check the spelling and try again.</span> : null}
+        {said?.kind === 'vague' ? <span className="hm-q__warn">Which one? Be more specific than “{said.for.trim()}”.</span> : null}
+        {said?.kind === 'fixed' ? (
+          <span className="hm-q__fixed">
+            Changed from “{said.from}”. Press <b>Moo!</b> to send.
+          </span>
+        ) : null}
         {meant ? (
-          <button type="button" className={`hm-q__meant${half ? ' hm-q__meant--warn' : ''}`} onClick={accept} onMouseDown={(e) => e.preventDefault()}>
+          <button type="button" className="hm-q__meant" onClick={accept} onMouseDown={(e) => e.preventDefault()}>
             Do you mean <b>“{meant}”</b>?
           </button>
         ) : null}

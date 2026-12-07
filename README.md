@@ -2,10 +2,12 @@
 
 Big Potato's daily puzzles in one mobile-first web app (React + TypeScript + Vite):
 
-- **Word Wheel** at `/wordwheel/` — make words of four or more letters from a nine-letter wheel, every one using the middle letter; one word uses all nine. From the Word Wheel artifact, with a puzzle a day from 1 November 2026 (below). It sits under its own **Puzzles** heading at the top of the home page.
+- **Word Wheel** at `/wordwheel/` — make words of four or more letters from a nine-letter wheel, every one using the middle letter; one word uses all nine. From the Word Wheel artifact, with a puzzle a day from 1 November 2026 (below). It sits under its own **Daily Puzzles** heading at the top of the home page (the rest are under **Big Potato Daily Games**).
+- **Hue Knew** at `/hueknew/` — name the brand, flag or thing from its colours in five guesses, with a clue unlocked by each wrong one. Four puzzles a day from 2 December 2026, unlocking each day. Also under **Daily Puzzles**.
 - **P for Pizza** at `/pizza/` — match letters to categories and build the biggest slice. See [docs/pizza.md](docs/pizza.md).
 - **Closer** at `/closer/` — guess the secret word; every guess shows how close you are in meaning. See [docs/closer.md](docs/closer.md).
 - **Herd Mentality** at `/herd-mentality/` — six questions a day, 45 seconds each; say what most people would say. The reverse of [Krillion](https://krillion.io/), which rewards the rarest answer. Common answers gather cows into your herd, niche ones bring a pink cow (below).
+- **Ben’s Herd Mentality** at `/bens-herd/` — the same daily Herd Mentality questions, answers and matching, in Ben's artifact look (sky, rolling hills, a growing herd) with Ben's scoring: the top answer scores 100 and each herd answer after the first is worth 1.5× the last, the second favourite gets half, and anything else brings the Pink Cow, who halves your next round. Code in `src/games/bens/` (it draws into a shadow root so its styles stay separate); progress in localStorage `bens-herd:days`.
 - **Herd vs The world** at `/herd/` — one prompt a day ("Name a famous river."); give the answer you think most people will, once, and see at 11pm whether you're in the herd or the pink cow. Until there are enough real players, the crowd is an AI herd (below).
 
 The home page at `/` has one row per game: today's card (puzzle number, your result and streak, and a countdown once you've played) followed by the previous 7 days to swipe through, and a "+ Streak & calendar" card. The header's **Leaderboard** and **Streak** buttons open `/leaderboard/` and `/stats/`; both are tabbed per game (tap or swipe; `?game=closer` opens on Closer). Streak shows each game's streak, quick stats and a month calendar of every day since launch (played, caught up later, missed…), where any day can be opened. `/leaderboard/` holds every game's board for today, one tab per game (tap or swipe; `?game=closer` opens Closer's). The games themselves no longer show a leaderboard. Closer's tab ranks your solve against demo players by fewest guesses, since Closer results don't leave the device yet. Both games roll over at the player's local midnight; past days open as `/pizza/?day=YYYY-MM-DD` and `/closer/?puzzle=N`, and never count towards the leaderboard or a streak.
@@ -42,9 +44,15 @@ Without the data, the home page shows "Couldn’t load today’s puzzle" for Clo
 - **The game** is the Word Wheel artifact's own page and code, brought in as is: `markup.ts` is its HTML, `engine.ts` its plain-DOM game logic (mounted into the route's root and cleaned up on the way out), `wordwheel.css` its styles, scoped to the game and laid out as one phone-width column at every screen size. Its data and art live in `public/wordwheel/`: `puzzles.json` (the daily wheels, words and bonus words), `dict.json` (WordNet definitions and how rare each word is; 1.2 MB, loaded after the wheel) and the Tato mascots.
 - **Progress** stays in the artifact's localStorage keys: `ww1:p<number>` per puzzle and `ww1:g` for the days played and the sound setting. `summary.ts` reads them for the home card (words found, rank, streak), the past days and the Streak page's Wheel tab. Past puzzles open as `/wordwheel/?puzzle=N`.
 
+## Hue Knew
+
+- **The game** is the Hue Knew artifact's page and code, brought in like Word Wheel: `markup.ts`, `engine.ts` (plain DOM, mounted into the route's root and cleaned up on the way out) and `hueknew.css` (scoped to the game, one phone-width column at every size). Its puzzles (colours, answers and accepted alternatives, clues, a fact) live in `puzzles.ts`: the artifact's 20, then 100 more in `puzzles-more.ts`, 120 in all, so 30 days before they go round again. The artifact had one a day, all unlocked as a demo; here each day has four (day 1 is puzzles 1-4, day 2 is 5-8...), a new four unlock each day, and the grid at the bottom shows just the open day's four. A day counts towards the streak once all four are finished on the day.
+- **Progress** stays in the artifact's localStorage keys: `hk1:p<number>` per puzzle (guesses, done, won) and `hk1:g` for the days all four were finished. `summary.ts` reads them for the home card, the past days and the Streak page's Hue tab. Past days open as `/hueknew/?day=D` (the first unfinished of that day's four), or a single puzzle as `?puzzle=N`.
+
 ## Herd Mentality
 
-- **Questions** (`src/games/mentality/questions.ts`) are this game's own bank of 268: about 70% that UK and US players share (both countries' answers in one list, with aliases like crisps/chips), and 30% that anyone in the world can answer, where non-western answers carry real weight (naan, Diwali, biryani…). Each day mixes four shared and two world questions, from launch (14 November 2026, the same day as Herd vs The world, so there are older games to go back to), never the same question as that day's Herd vs The world. The weights are estimates, not survey data.
+- **Questions** (`src/games/mentality/questions.ts`) are this game's own bank of 268, written for a mostly British crowd: answers are weighted the way UK players would say them, with the UK word first and the US word as an alias (crisps/chips, trainers/sneakers). About 70% are UK-leaning everyday topics and 30% are ones anyone in the world can answer, where non-western answers carry real weight (naan, Diwali, biryani…). Each day mixes four of the first with two of the second, from launch (14 November 2026, the same day as Herd vs The world, so there are older games to go back to), never the same question as that day's Herd vs The world. The weights are estimates, not survey data.
+- **Typing an answer**: a near-miss is offered as "Do you mean …?" while you type. Pressing enter on a half-typed or misspelt answer shakes the box and swaps in the answer it nearly is (another press sends it); gibberish, or only the question's own words ("jessica" for a famous Jessica), is never sent. All in `match.ts` (`check`).
 - **Matching** (`match.ts`) forgives case, "the", plurals and punctuation, ignores the question's own words ("caesar salad" for "Name a type of salad." is Caesar), finds an answer said with extra words ("Charles Dickens the author"), and forgives small typos. A bigger near-miss shows "Do you mean …?" under the answer box; tapping it fills the answer in. It only offers an answer you've nearly typed, so it can't be used to fish for the list. A half-typed answer ("chalkboa", "cashe": the start of an answer but not an exact one) can't be submitted: the box turns red and shakes, says it looks unfinished, and offers the answer. When the timer runs out, whatever is typed is still sent as it is.
 - **Scoring** (`mentality.ts`). Like Krillion, where you land is kept a little vague: each answer's share of the crowd comes from its weight, but players see a band (top answer, very popular, popular, niche, rare) rather than a %, and "beat about N%" to the nearest 5. The herd is generous: the top answer or anything at least half as popular lands a cow. Under 3%, or not on the list, is a pink cow; anything between is "more or less"; nothing typed when time runs out scores 0. Points are your answer's popularity next to the top one, out of 100, so a perfect day is 600.
 - **Where you stand** is ranked against a simulated crowd of 1,000 players for the day (seeded, so every device sees the same curve), each answering in proportion to the shares.
@@ -68,14 +76,17 @@ src/
   hub/                 the home page, the leaderboard and streak & calendar pages, and the arched title
   games/pizza/         P for Pizza (app, game logic, Supabase leaderboard, summary.ts)
   games/closer/        Closer (app, game logic, canvas board, summary.ts)
+  games/hueknew/       Hue Knew (artifact page, game logic and puzzles, styles, summary.ts)
   games/wordwheel/     Word Wheel (artifact page, game logic, styles, summary.ts)
   games/mentality/     Herd Mentality (app, field and cows, scoring, summary.ts)
+  games/bens/          Ben's Herd Mentality (Ben's artifact look over Herd Mentality's questions)
   games/herd/          Herd vs The world (app, prompts, AI herd and results, summary.ts)
 public/closer/         Closer's marker art, and its built data (gitignored)
 public/hub/            web-sized card artwork for the home page
 public/herd/           the cows and the cow-print card background
 public/herd-mentality/ Herd Mentality's grass card background
 public/wordwheel/      Word Wheel's puzzles, dictionary, mascots and card art
+public/hueknew/        Hue Knew's mascot and card art
 supabase/migrations/   P for Pizza leaderboard schema
 tools/closer/          Closer's data pipeline (Python) and git hooks
 scripts/closer/        Closer's preview renderers

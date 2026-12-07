@@ -8,9 +8,9 @@ import { QUESTIONS, type Question } from './questions'
  * most people would say. It's Krillion turned round: Krillion rewards the rarest
  * answer, this rewards the most common one.
  *
- * Questions come from this game's own bank (questions.ts): about 70% that UK and US
- * players share, 30% that anyone in the world can answer. Each day mixes four of the
- * first with two of the second.
+ * Questions come from this game's own bank (questions.ts): about 70% everyday topics
+ * answered the way a mostly British crowd would, 30% that anyone in the world can
+ * answer. Each day mixes four of the first with two of the second.
  *
  * Scoring. Every question has a list of answers with how often a crowd gives each.
  * An answer's share is its slice of that crowd, with a little held back for "something
@@ -39,7 +39,7 @@ export const SECONDS = 45
 export const OTHER_SHARE = 4
 /** At least this popular, next to the top answer, still counts as the herd. */
 export const HERD_RATIO = 0.5
-/** Daily mix: this many shared UK/US questions, the rest world. */
+/** Daily mix: this many shared (UK-leaning) questions, the rest world. */
 export const SHARED_PER_DAY = 4
 /** Under this share, in %, an answer is too niche: pink cow. */
 export const PINK_BELOW = 3
@@ -96,7 +96,7 @@ const WORLD = shuffled(
 const at = <T,>(list: T[], i: number) => list[((i % list.length) + list.length) % list.length]!
 
 /**
- * The day's six questions: four shared UK/US and two world, in a mixed order, never
+ * The day's six questions: four shared (UK-leaning) and two world, in a mixed order, never
  * the same question as that day's Herd vs The world.
  */
 export function questionsForDay(day: string): Question[] {

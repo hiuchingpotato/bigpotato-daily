@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Prompt } from '../herd/prompts'
-import { matchInput, suggestion, unfinished } from './match'
+import { check, looksLikeGibberish, matchInput, suggestion, unfinished } from './match'
 
 function prompt(question: string, answers: string[]): Prompt {
   return {
@@ -83,5 +83,84 @@ describe('unfinished answers', () => {
   it('doesn’t block answers that aren’t the start of anything', () => {
     expect(unfinished(salad, 'nicoise')).toBeNull()
     expect(unfinished(salad, '')).toBeNull()
+  })
+})
+
+describe('sending an answer', () => {
+  const bathroom = prompt('Name something you’d find in a bathroom.', ['Toilet', 'Toothbrush', 'Bath', 'Shower', 'Towel'])
+
+  it('sends an exact answer, or real words that just aren’t on the list', () => {
+    expect(check(bathroom, 'toothbrush')).toEqual({ kind: 'ok' })
+    expect(check(bathroom, 'bathrobe')).toEqual({ kind: 'ok' })
+    expect(check(bathroom, 'loofah')).toEqual({ kind: 'ok' })
+    expect(check(charles, 'Charles Xavier')).toEqual({ kind: 'ok' })
+  })
+
+  it('offers the answer for a misspelling, even a bad one', () => {
+    expect(check(bathroom, 'toorshbrush')).toEqual({ kind: 'misspelt', answer: 'Toothbrush' })
+    expect(check(bathroom, 'toilit')).toEqual({ kind: 'misspelt', answer: 'Toilet' })
+    expect(check(bathroom, 'towl')).toEqual({ kind: 'misspelt', answer: 'Towel' })
+  })
+
+  it('offers the whole answer for a half-typed one', () => {
+    expect(check(bathroom, 'toothbr')).toEqual({ kind: 'unfinished', answer: 'Toothbrush' })
+  })
+
+  it('turns gibberish away', () => {
+    for (const g of ['asdfgh', 'sdfkjsdf', 'jjjj', 'hjgfjhg', 'kdkdkd', 'qwpoeiru', 'xqzvk zzzzz']) {
+      expect(check(bathroom, g)).toEqual({ kind: 'gibberish' })
+    }
+  })
+
+  it('never calls a real word or name gibberish', () => {
+    for (const w of ['rhythm', 'strengths', 'nguyen', 'schwarzenegger', 'tchaikovsky', 'gnocchi', 'xbox', 'liberty', 'aaargh', 'sxsw']) {
+      expect(looksLikeGibberish(w)).toBe(false)
+    }
+  })
+})
+
+describe('other forms of the same word', () => {
+  const gym = prompt('Name something you do at the gym.', ['Lift weights/weights/lifting', 'Run/treadmill', 'Cycle/spin', 'Swim', 'Stretch'])
+
+  it('counts "running", "cycling", "swimming" and "stretching" as the answer', () => {
+    expect(matchInput(gym, 'running')).toEqual({ index: 1, exact: true })
+    expect(matchInput(gym, 'cycling')).toEqual({ index: 2, exact: true })
+    expect(matchInput(gym, 'swimming')).toEqual({ index: 3, exact: true })
+    expect(matchInput(gym, 'stretching')).toEqual({ index: 4, exact: true })
+    expect(matchInput(gym, 'lifting')).toEqual({ index: 0, exact: true })
+    expect(check(gym, 'lifting')).toEqual({ kind: 'ok' })
+  })
+
+  it('doesn’t stretch short words', () => {
+    expect(matchInput(salad, 'greeking').index).not.toBe(0)
+  })
+})
+
+describe('the real bank', () => {
+  it('knows Gino D’Acampo is a TV chef, however it’s typed', async () => {
+    const { QUESTIONS } = await import('./questions')
+    const chef = QUESTIONS.find((q) => q.question === 'Name a TV chef.')!
+    const gino = chef.answers.findIndex((a) => a.text === "Gino D'Acampo")
+    expect(gino).toBeGreaterThan(0)
+    for (const t of ["Gino D'Acampo", 'gino dacampo', 'Gino D Acampo', 'gino']) expect(matchInput(chef, t)).toEqual({ index: gino, exact: true })
+    expect(check(chef, 'geno dacompo')).toEqual({ kind: 'misspelt', answer: "Gino D'Acampo" })
+  })
+})
+
+describe('just the question’s own words', () => {
+  const jessica = prompt('Name a famous Jessica.', ['Jessica Alba/alba', 'Jessica Simpson/simpson', 'Jessie J'])
+
+  it('suggests nothing for "jessica" on its own, and asks which one', () => {
+    expect(suggestion(jessica, 'jessica')).toBeNull()
+    expect(suggestion(jessica, 'Jessica ')).toBeNull()
+    expect(unfinished(jessica, 'jessica')).toBeNull()
+    expect(check(jessica, 'jessica')).toEqual({ kind: 'vague' })
+    expect(check(salad, 'a salad')).toEqual({ kind: 'vague' })
+  })
+
+  it('carries on as normal once there’s more', () => {
+    expect(check(jessica, 'jessica alba')).toEqual({ kind: 'ok' })
+    expect(suggestion(jessica, 'jessica albba')).toBe('Jessica Alba')
+    expect(check(jessica, 'jessie j')).toEqual({ kind: 'ok' })
   })
 })

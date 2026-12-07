@@ -10,14 +10,18 @@ const PizzaApp = lazy(() => import('./games/pizza/App'))
 const CloserApp = lazy(() => import('./games/closer/App'))
 const HerdApp = lazy(() => import('./games/herd/App'))
 const MentalityApp = lazy(() => import('./games/mentality/App'))
+const BensHerdApp = lazy(() => import('./games/bens/App'))
 const WordWheelApp = lazy(() => import('./games/wordwheel/App'))
+const HueKnewApp = lazy(() => import('./games/hueknew/App'))
 
 const TITLES: Record<Route, string> = {
   home: 'Big Potato Daily',
   wordwheel: 'Word Wheel',
+  hueknew: 'Hue Knew',
   pizza: 'P for Pizza Daily',
   closer: 'Closer',
   'herd-mentality': 'Herd Mentality',
+  'bens-herd': 'Ben’s Herd Mentality',
   herd: 'Herd vs The world',
   leaderboard: 'Leaderboard · Big Potato Daily',
   stats: 'Streak · Big Potato Daily',
@@ -39,7 +43,7 @@ export default function App() {
   // The wrapper class is what each game's stylesheet is scoped to.
   return (
     <div className={`game-${route}`} key={locationKey}>
-      <Suspense fallback={null}>{route === 'pizza' ? <PizzaApp /> : route === 'herd' ? <HerdApp /> : route === 'herd-mentality' ? <MentalityApp /> : route === 'wordwheel' ? <WordWheelApp /> : <CloserApp />}</Suspense>
+      <Suspense fallback={null}>{route === 'pizza' ? <PizzaApp /> : route === 'herd' ? <HerdApp /> : route === 'herd-mentality' ? <MentalityApp /> : route === 'bens-herd' ? <BensHerdApp /> : route === 'wordwheel' ? <WordWheelApp /> : route === 'hueknew' ? <HueKnewApp /> : <CloserApp />}</Suspense>
     </div>
   )
 }

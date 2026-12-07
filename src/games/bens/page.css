@@ -1,0 +1,5 @@
+/* Page rules while Ben's Herd Mentality is open: the game itself is styled in its shadow root (bens.css). */
+body:has(.game-bens-herd) {
+  background: #F447AA;
+  overflow: hidden;
+}

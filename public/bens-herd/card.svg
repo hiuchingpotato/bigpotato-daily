@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+  <!-- Ben's Herd Mentality hub card: his sky, clouds and three bands of rolling hills. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#219CFD"/>
+      <stop offset=".45" stop-color="#61C3FD"/>
+      <stop offset=".8" stop-color="#C1FBFE"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#sky)"/>
+  <g fill="#fff">
+    <g transform="translate(20 30) scale(.7)"><circle cx="46" cy="50" r="26"/><circle cx="84" cy="36" r="34"/><circle cx="126" cy="44" r="29"/><circle cx="158" cy="56" r="20"/><rect x="22" y="48" width="156" height="30" rx="15"/></g>
+    <g transform="translate(250 60) scale(.5)"><circle cx="46" cy="50" r="26"/><circle cx="84" cy="36" r="34"/><circle cx="126" cy="44" r="29"/><circle cx="158" cy="56" r="20"/><rect x="22" y="48" width="156" height="30" rx="15"/></g>
+  </g>
+  <path fill="#A5D32D" d="M0 170C70 170 90 130 160 130S260 165 310 165 370 150 400 150V300H0Z"/>
+  <path fill="#8DC21F" d="M0 205C60 205 90 180 150 180S250 212 300 212 370 200 400 200V300H0Z"/>
+  <path fill="#75A400" d="M0 245C70 245 100 228 170 228S290 250 340 250 380 246 400 246V300H0Z"/>
+  <g fill="#fff" opacity=".85">
+    <circle cx="60" cy="268" r="3"/><circle cx="66" cy="272" r="3"/><circle cx="58" cy="275" r="3"/>
+    <circle cx="300" cy="275" r="3"/><circle cx="306" cy="279" r="3"/><circle cx="298" cy="282" r="3"/>
+  </g>
+</svg>

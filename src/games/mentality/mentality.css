@@ -626,6 +626,12 @@ body:has(.game-herd-mentality) {
     color: var(--hm-red);
   }
 
+  .hm-q__fixed {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--hm-ink);
+  }
+
   .hm-q__meant.hm-q__meant--warn {
     background: #fde2dd;
     border-color: var(--hm-red);

@@ -4,8 +4,10 @@ import { closerSummary, type CloserDay, type CloserSummary } from '../games/clos
 import { todayKey } from '../games/pizza/game/daily'
 import { herdPastDays, herdToday, type HerdDay } from '../games/herd/summary'
 import { CowHead, HerdOutcomeLabel } from '../games/herd/CowHead'
+import { benPastDays, benToday, type BenDay } from '../games/bens/game'
 import { mentalityPastDays, mentalityToday, type MentalityDay } from '../games/mentality/summary'
 import { pizzaPastDays, pizzaToday } from '../games/pizza/summary'
+import { huePastDays, hueResult, hueToday } from '../games/hueknew/summary'
 import { wheelSummary, type WheelDay, type WheelSummary } from '../games/wordwheel/summary'
 import { Link } from '../Link'
 import type { Route } from '../router'
@@ -71,10 +73,14 @@ export function Hub() {
   const next: Action = { kind: 'countdown', label: 'Next in', value: timeUntil(midnight, now) }
   const closerOk = closer && closer !== 'error' ? closer : null
   const wheelOk = wheel && wheel !== 'error' ? wheel : null
+  const hue = hueToday(now)
+  const huePast = huePastDays(PAST_DAYS, now)
   const herd = herdToday(now)
   const herdPast = herdPastDays(PAST_DAYS, now)
   const mentality = mentalityToday(now)
   const mentalityPast = mentalityPastDays(PAST_DAYS, now)
+  const ben = benToday(now)
+  const benPast = benPastDays(PAST_DAYS, now)
 
   return (
     <div className="hub">
@@ -96,7 +102,7 @@ export function Hub() {
       </header>
 
       <main className="hub__games">
-        <h2 className="hub__section">Puzzles</h2>
+        <h2 className="hub__section">Daily Puzzles</h2>
         <GameRow label="Word Wheel">
           <TodayCard
             route="wordwheel"
@@ -126,7 +132,36 @@ export function Hub() {
           <MoreCard game="wordwheel" />
         </GameRow>
 
-        <h2 className="hub__section">Games</h2>
+        <GameRow label="Hue Knew">
+          <TodayCard
+            route="hueknew"
+            art="hueknew/card.svg"
+            mascot="hueknew/tato-complete.png"
+            name="Hue Knew"
+            kicker="Whose colours?"
+            difficulty={2}
+            blurb="Four sets of colours a day. Name the brand, flag or thing each belongs to."
+            number={hue.no}
+            date={shortDate(now)}
+            streak={hue.streak}
+            result={hueResult(hue)}
+            action={hue.done ? next : PLAY}
+          />
+          {huePast.map((h) => (
+            <PastCard
+              key={h.no}
+              route="hueknew"
+              search={`day=${h.no}`}
+              date={shortDate(h.date)}
+              number={h.no}
+              status={hueResult(h) ?? 'Not played'}
+              done={h.done}
+            />
+          ))}
+          <MoreCard game="hueknew" />
+        </GameRow>
+
+        <h2 className="hub__section">Big Potato Daily Games</h2>
         <GameRow label="P for Pizza">
           <TodayCard
             route="pizza"
@@ -213,6 +248,34 @@ export function Hub() {
           <MoreCard game="herd-mentality" />
         </GameRow>
 
+        <GameRow label="Ben’s Herd Mentality">
+          <TodayCard
+            route="bens-herd"
+            art="bens-herd/card.svg"
+            mascot="bens-herd/hat-cow.png"
+            name="Ben’s Herd Mentality"
+            kicker="Don’t stand out"
+            difficulty={2}
+            blurb="Today’s Herd Mentality questions, in Ben’s field."
+            number={ben.puzzle}
+            date={shortDate(now)}
+            streak={ben.streak}
+            result={benResult(ben)}
+            action={ben.status === 'done' ? next : PLAY}
+          />
+          {benPast.map((b) => (
+            <PastCard
+              key={b.day}
+              route="bens-herd"
+              search={`day=${b.day}`}
+              date={shortDate(dayDate(b.day))}
+              number={b.puzzle}
+              status={benResult(b) ?? 'Not played'}
+              done={b.status === 'done'}
+            />
+          ))}
+        </GameRow>
+
         <GameRow label="Herd vs The world">
           <TodayCard
             route="herd"
@@ -266,6 +329,22 @@ function mentalityResult(m: MentalityDay): ReactNode {
         <>
           {' · '}
           <CowHead pink label="pink cows" /> {m.pinks}
+        </>
+      ) : null}
+    </>
+  )
+}
+
+function benResult(b: BenDay): ReactNode {
+  if (b.status === 'playing') return 'In progress'
+  if (b.status !== 'done') return null
+  return (
+    <>
+      {b.score} pts · <CowHead label="herd answers" /> {b.herds}
+      {b.pinks ? (
+        <>
+          {' · '}
+          <CowHead pink label="pink cows" /> {b.pinks}
         </>
       ) : null}
     </>
@@ -400,6 +479,9 @@ function MoreCard({ game }: { game: GameId }) {
 function Difficulty({ stars }: { stars: number }) {
   return (
     <span className="card__difficulty" role="img" aria-label={`Difficulty ${stars} out of 5`} title={`Difficulty ${stars}/5`}>
+      <span className="card__difficulty-label" aria-hidden="true">
+        Difficulty:
+      </span>
       {Array.from({ length: 5 }, (_, i) => (
         <span key={i} className={i < stars ? 'star star--on' : 'star'} aria-hidden="true">
           ★

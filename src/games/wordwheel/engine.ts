@@ -112,14 +112,14 @@ export function mountWordWheel(root, ART) {
 
   function buildWheel() {
     const wheel = $('#wheel');
-    wheel.innerHTML = '';
+    wheel.innerHTML = '<svg class="trail" aria-hidden="true"></svg>';
     const letters = [P.centre, ...P.outer];
     tiles = letters.map((ch, i) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'tile' + (i === 0 ? ' centre' : '');
       b.innerHTML = `<span>${ch}</span><span class="badge" aria-hidden="true">${ICON.tick}</span>`;
-      b.addEventListener('click', e => { tapTile(i); if (e.detail) b.blur(); });
+      b.addEventListener('click', e => { if (swallowClick) { swallowClick = false; return; } tapTile(i); if (e.detail) b.blur(); });
       wheel.appendChild(b);
       return { ch, el: b };
     });
@@ -148,6 +148,71 @@ export function mountWordWheel(root, ART) {
     current.push(i);
     sfx('tap');
     renderEntry();
+  }
+
+  /* ---------- swiping across the tiles ----------
+     Press a tile and slide through others to spell a word; lifting your finger enters it.
+     Sliding back onto the previous tile takes the last letter off. A plain tap still
+     works as before, since nothing happens until the finger reaches a second tile. */
+  let drag = null, swallowClick = false;
+
+  function tileAt(x, y) {
+    for (let i = 0; i < tiles.length; i++) {
+      const r = tiles[i].el.getBoundingClientRect();
+      // A little inside the circle, so cutting a corner past a tile doesn't pick it up.
+      if (Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) < r.width * 0.4) return i;
+    }
+    return -1;
+  }
+
+  function drawTrail(x, y) {
+    const svg = $('#wheel .trail');
+    if (!svg) return;
+    if (!drag || !drag.moved) { svg.innerHTML = ''; return; }
+    const box = $('#wheel').getBoundingClientRect();
+    const pts = current.map(i => {
+      const r = tiles[i].el.getBoundingClientRect();
+      return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top];
+    });
+    if (x != null) pts.push([x - box.left, y - box.top]);
+    svg.setAttribute('viewBox', `0 0 ${box.width.toFixed(1)} ${box.height.toFixed(1)}`);
+    svg.innerHTML = `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}"/>`;
+  }
+
+  function dragStart(e) {
+    swallowClick = false;
+    if (!P || !$('#mad').hidden || e.button > 0) return;
+    const i = tileAt(e.clientX, e.clientY);
+    if (i >= 0) drag = { id: e.pointerId, start: i, moved: false };
+  }
+
+  function dragMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const i = tileAt(e.clientX, e.clientY);
+    if (!drag.moved) {
+      if (i < 0 || i === drag.start) return;
+      // Reached a second tile: this is a swipe, and it spells a fresh word.
+      drag.moved = true;
+      current = [drag.start];
+    }
+    if (i >= 0) {
+      const at = current.indexOf(i);
+      if (at < 0 && current.length < 9) { current.push(i); sfx('tap'); renderEntry(); }
+      else if (at >= 0 && at === current.length - 2) { current.pop(); sfx('tap'); renderEntry(); }
+    }
+    drawTrail(e.clientX, e.clientY);
+  }
+
+  function dragEnd(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const moved = drag.moved;
+    drag = null;
+    drawTrail();
+    if (!moved || e.type === 'pointercancel') return;
+    // The tile the swipe started on gets a click when the finger lifts; don't count it as a tap.
+    swallowClick = true;
+    setTimeout(() => { swallowClick = false; }, 400);
+    submit();
   }
 
   function typeLetter(ch) {
@@ -648,6 +713,7 @@ export function mountWordWheel(root, ART) {
       <ol class="rules">
         <li>Make words of <b>4 or more letters</b> from the wheel.</li>
         <li>Every word must use the <b>middle letter</b>.</li>
+        <li>Tap the letters one by one, or <b>slide your finger</b> across them and let go to enter the word.</li>
         <li>Use each tile once per word. A letter on two tiles can be used twice.</li>
         <li>One word uses all nine tiles. Find it and see what happens.</li>
       </ol>
@@ -815,6 +881,10 @@ export function mountWordWheel(root, ART) {
   const kb = n => (n / 1024 / 1024 >= 1 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB');
 
   function wire() {
+    $('#wheel').addEventListener('pointerdown', dragStart);
+    listen(window, 'pointermove', dragMove);
+    listen(window, 'pointerup', dragEnd);
+    listen(window, 'pointercancel', dragEnd);
     $('#btn-enter').addEventListener('click', e => { submit(); if (e.detail) e.currentTarget.blur(); });
     $('#btn-delete').addEventListener('click', e => { del(); if (e.detail) e.currentTarget.blur(); });
     $('#btn-shuffle').addEventListener('click', e => { shuffle(); if (e.detail) e.currentTarget.blur(); });

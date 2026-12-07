@@ -319,9 +319,10 @@ body:has(.hub) {
 
   .card__head {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 8px;
+    gap: 0 8px;
 
     h2 {
       font-family: var(--hub-font-head);
@@ -343,10 +344,13 @@ body:has(.hub) {
     text-transform: uppercase;
   }
 
+  /* "Difficulty: ★★☆☆☆ #12" on its own line under the game's name, on every card. */
   .card__head-right {
     display: flex;
     align-items: baseline;
+    flex-basis: 100%;
     gap: 8px;
+    margin-top: 2px;
     white-space: nowrap;
   }
 
@@ -354,6 +358,16 @@ body:has(.hub) {
     font-size: 0.9rem;
     letter-spacing: 1px;
     line-height: 1;
+  }
+
+  .card__difficulty-label {
+    margin-right: 4px;
+    font-family: var(--hub-font-head);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--hub-ink);
   }
 
   .card__head h2 {
@@ -488,6 +502,17 @@ body:has(.hub) {
     background: #e2399a;
   }
 
+  .card--hueknew .card__play {
+    background: #00a8ea;
+  }
+
+  /* A wide group of potatoes: smaller and tucked low. */
+  .card--hueknew .card__mascot {
+    width: 74px;
+    bottom: -22px;
+    right: calc(100% + 2px);
+  }
+
   .card--wordwheel .card__play {
     background: #ef3373;
   }
@@ -515,8 +540,23 @@ body:has(.hub) {
     }
   }
 
-  /* The longest game name, at the same size as the others: stars and number drop under it when the row is too narrow. */
+  .card--bens-herd .card__play {
+    background: #f447aa;
+  }
+
+  .card--bens-herd .card__mascot {
+    right: 100%;
+    bottom: -8px;
+    width: 54px;
+
+    @media (max-width: 359px) {
+      width: 46px;
+    }
+  }
+
+  /* The longest game names, at the same size as the others: stars and number drop under it when the row is too narrow. */
   .card--herd .card__head,
+  .card--bens-herd .card__head,
   .card--herd-mentality .card__head {
     flex-wrap: wrap;
     row-gap: 2px;
@@ -757,8 +797,11 @@ body:has(.hub) {
 
   /* ─── Leaderboard page ───────────────────────────────── */
 
+  /* One tab per game: scrolls sideways when there are more than fit (six on a phone). */
   .lb-tabs {
     display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
     gap: 4px;
     margin-bottom: 14px;
     padding: 4px;
@@ -768,9 +811,14 @@ body:has(.hub) {
     box-shadow: 0 3px 0 var(--hub-outline);
   }
 
+  .lb-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
   .lb-tab {
-    flex: 1;
-    padding: 8px 10px;
+    flex: 1 0 auto;
+    white-space: nowrap;
+    padding: 8px 12px;
     border: 0;
     border-radius: 999px;
     background: transparent;

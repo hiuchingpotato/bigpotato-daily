@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+  <!-- Hue Knew's hub card: stacked paint-chip stripes in brand-ish colours, high up so they show above the card's panel. -->
+  <rect width="400" height="300" fill="#EAF6FC"/>
+  <g stroke="#130C0E" stroke-width="4">
+    <rect x="-10" y="-10" width="70" height="140" fill="#EF3373"/>
+    <rect x="60" y="-10" width="56" height="140" fill="#FFEA39"/>
+    <rect x="116" y="-10" width="84" height="140" fill="#00A8EA"/>
+    <rect x="200" y="-10" width="46" height="140" fill="#1DB954"/>
+    <rect x="246" y="-10" width="70" height="140" fill="#3D1A78"/>
+    <rect x="316" y="-10" width="94" height="140" fill="#FF6600"/>
+  </g>
+  <g transform="translate(200 60)" font-family="Asap Condensed, Arial Narrow, sans-serif" font-weight="900" font-size="44" text-anchor="middle" fill="#fff" stroke="#130C0E" stroke-width="3" paint-order="stroke">
+    <text y="14">?</text>
+  </g>
+</svg>

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 const ALL_GAMES = [
   { id: 'wordwheel', name: 'Wheel' },
-  { id: 'pizza', name: 'P for Pizza' },
+  { id: 'hueknew', name: 'Hue' },
+  { id: 'pizza', name: 'Pizza' },
   { id: 'closer', name: 'Closer' },
   { id: 'herd-mentality', name: 'Herd' },
   { id: 'herd', name: 'vs World' },
@@ -33,6 +34,13 @@ export function GameTabs({ id, panes }: { id: string; panes: Partial<Record<Game
     // Only on mount; after that the scroll position drives the tab.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Keep the open game's tab in view when the row scrolls sideways.
+  useEffect(() => {
+    const tab = document.getElementById(`${id}-tab-${active}`)
+    const row = tab?.parentElement
+    if (tab && row) row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' })
+  }, [id, active])
 
   useEffect(() => {
     window.history.replaceState(null, '', `?game=${active}`)
