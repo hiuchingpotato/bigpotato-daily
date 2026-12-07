@@ -257,6 +257,12 @@ export interface Answer {
   aliases: string[]
   /** Rough popularity: the AI herd picks answers in proportion to this. */
   weight: number
+  /** Herd Mentality only: the same for a US crowd (see mentality/extra). */
+  us?: number
+  /** Herd Mentality only: a fair answer that isn't on the crowd's list (rare). */
+  extra?: boolean
+  /** Herd Mentality only, on the first answer: any real word is a fair answer to this question. */
+  open?: boolean
 }
 
 export interface Prompt {

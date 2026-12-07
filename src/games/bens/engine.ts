@@ -295,12 +295,14 @@ export function mountBens(root, opts) {
       clearTimeout(hintTimer)
       shake()
       input.focus()
-      if (c.kind === 'gibberish' || c.kind === 'vague') {
+      if (c.kind === 'gibberish' || c.kind === 'vague' || c.kind === 'unknown') {
         note = input.value
         input.classList.add('is-unfinished')
         hint.innerHTML = c.kind === 'vague'
           ? `<span class="warn">Which one? Be more specific than “${esc(typed)}”.</span>`
-          : '<span class="warn">We can’t tell what that is. Check the spelling and try again.</span>'
+          : c.kind === 'unknown'
+            ? `<span class="warn">“${esc(typed)}” isn’t an answer we know for this one. Try another.</span>`
+            : '<span class="warn">We can’t tell what that is. Check the spelling and try again.</span>'
         return
       }
       if (c.kind === 'misspelt') keep = input.value

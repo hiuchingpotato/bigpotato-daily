@@ -1,4 +1,5 @@
-import type { Prompt } from '../herd/prompts'
+import type { Answer, Prompt } from '../herd/prompts'
+import { EXTRAS } from './extra'
 
 /**
  * Herd Mentality's questions, with the answers a crowd actually gives and roughly how
@@ -314,5 +315,17 @@ function parse(raw: string, region: Region, start: number): Question[] {
     })
 }
 
+/** Adds each question's other fair answers and US weights (extra/). */
+function withExtras(q: Question): Question {
+  const x = EXTRAS[q.question]
+  if (!x) return q
+  const listed: Answer[] = q.answers.map((a, i) => ({ ...a, us: x.us[a.text] ?? 0, ...(i === 0 && x.open ? { open: true } : {}) }))
+  const also: Answer[] = x.also.map((form) => {
+    const [text, ...aliases] = form.split('/')
+    return { text: text!.trim(), aliases: aliases.map((a) => a.trim()), weight: 0, us: x.us[text!.trim()] ?? 0, extra: true }
+  })
+  return { ...q, answers: [...listed, ...also] }
+}
+
 const shared = parse(SHARED, 'shared', 0)
-export const QUESTIONS: Question[] = [...shared, ...parse(WORLD, 'world', shared.length)]
+export const QUESTIONS: Question[] = [...shared, ...parse(WORLD, 'world', shared.length)].map(withExtras)

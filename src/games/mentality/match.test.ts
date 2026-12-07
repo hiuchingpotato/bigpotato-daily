@@ -145,6 +145,23 @@ describe('the real bank', () => {
     for (const t of ["Gino D'Acampo", 'gino dacampo', 'Gino D Acampo', 'gino']) expect(matchInput(chef, t)).toEqual({ index: gino, exact: true })
     expect(check(chef, 'geno dacompo')).toEqual({ kind: 'misspelt', answer: "Gino D'Acampo" })
   })
+
+  it('only takes things that fit the question: a real word isn’t enough', async () => {
+    const { QUESTIONS } = await import('./questions')
+    const flies = QUESTIONS.find((q) => q.question === 'Name something that flies.')!
+    expect(check(flies, 'flit')).toEqual({ kind: 'unknown' })
+    expect(check(flies, 'toaster')).toEqual({ kind: 'unknown' })
+    expect(check(flies, 'eagle')).toEqual({ kind: 'ok' })
+    expect(flies.answers[matchInput(flies, 'eagle').index]!.extra).toBe(true)
+  })
+
+  it('a shared first name isn’t a typo: Jessica Bloggs isn’t Jessica Long', async () => {
+    const { QUESTIONS } = await import('./questions')
+    const jess = QUESTIONS.find((q) => q.question === 'Name a famous Jessica.')!
+    expect(matchInput(jess, 'jessica bloggs').index).toBe(-1)
+    expect(check(jess, 'jessica bloggs')).toEqual({ kind: 'unknown' })
+    expect(check(jess, 'jessica ennis')).toEqual({ kind: 'ok' })
+  })
 })
 
 describe('just the question’s own words', () => {

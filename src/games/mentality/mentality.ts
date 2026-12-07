@@ -116,10 +116,34 @@ export function questionsForDay(day: string): Question[] {
 // ─── Scoring ────────────────────────────────────────────────────────────
 
 /** Each answer's share of the crowd, in %, in the prompt's order. */
-export function shares(prompt: Prompt): number[] {
-  const total = prompt.answers.reduce((sum, a) => sum + a.weight, 0)
-  return prompt.answers.map((a) => (a.weight / total) * (100 - OTHER_SHARE))
+export type Crowd = 'uk' | 'us'
+
+const US_ZONES = /^(America\/(New_York|Detroit|Kentucky|Indiana|Chicago|Menominee|North_Dakota|Denver|Boise|Phoenix|Los_Angeles|Anchorage|Juneau|Sitka|Metlakatla|Yakutat|Nome|Adak)|Pacific\/Honolulu|US\/)/
+
+/**
+ * Whose herd you're scored against: the US crowd in a US time zone, the UK crowd anywhere
+ * else. `?crowd=us` or `?crowd=uk` in the address overrides it (for trying both).
+ */
+function detectCrowd(): Crowd {
+  try {
+    const asked = new URLSearchParams(globalThis.location?.search ?? '').get('crowd')
+    if (asked === 'us' || asked === 'uk') return asked
+    return US_ZONES.test(Intl.DateTimeFormat().resolvedOptions().timeZone) ? 'us' : 'uk'
+  } catch {
+    return 'uk'
+  }
 }
+export const CROWD_REGION: Crowd = detectCrowd()
+
+/** The share, in %, of a fair answer that's not on the crowd's list: under PINK_BELOW, so a pink cow. */
+export const RARE_SHARE = 0.5
+
+export function shares(prompt: Prompt, crowd: Crowd = CROWD_REGION): number[] {
+  const w = (a: Prompt['answers'][number]) => (crowd === 'us' ? (a.us ?? a.weight) : a.weight)
+  const total = prompt.answers.reduce((sum, a) => sum + w(a), 0)
+  return prompt.answers.map((a) => (w(a) > 0 ? (w(a) / total) * (100 - OTHER_SHARE) : RARE_SHARE))
+}
+
 
 export type Outcome = 'herd' | 'meh' | 'pink' | 'timeout'
 
@@ -194,7 +218,7 @@ export const CROWD = 1000
  */
 export function crowdScores(day: string, questions = questionsForDay(day)): number[] {
   const rand = rng(hash(`herd-mentality-crowd:${day}`))
-  const all = questions.map(shares)
+  const all = questions.map((q) => shares(q))
   const out: number[] = []
   for (let p = 0; p < CROWD; p++) {
     let total = 0

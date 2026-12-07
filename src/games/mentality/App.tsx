@@ -137,7 +137,7 @@ function Intro({ resumeAt, onStart }: { resumeAt: number; onStart: () => void })
 }
 
 /** One question against the clock. Whatever's typed when time runs out is the answer. */
-type Note = { for: string; kind: 'gibberish' | 'vague' } | { for: string; kind: 'fixed'; from: string }
+type Note = { for: string; kind: 'gibberish' | 'vague' | 'unknown' } | { for: string; kind: 'fixed'; from: string }
 
 function Question({ n, prompt, deadline, onDone }: { n: number; prompt: Prompt; deadline: number; onDone: (text: string | null) => void }) {
   const [value, setValue] = useState('')
@@ -200,7 +200,7 @@ function Question({ n, prompt, deadline, onDone }: { n: number; prompt: Prompt; 
     // swapped for the answer it nearly is, ready to send with another press.
     setShaking(true)
     input.current?.focus()
-    if (c.kind === 'gibberish' || c.kind === 'vague') return setNote({ for: value, kind: c.kind })
+    if (c.kind === 'gibberish' || c.kind === 'vague' || c.kind === 'unknown') return setNote({ for: value, kind: c.kind })
     if (c.kind === 'misspelt') setKeep(value)
     setValue(c.answer)
     setNote({ for: c.answer, kind: 'fixed', from: value })
@@ -219,9 +219,9 @@ function Question({ n, prompt, deadline, onDone }: { n: number; prompt: Prompt; 
       <form className="hm-q__form" onSubmit={onSubmit}>
         <input
           ref={input}
-          className={`${said?.kind === 'gibberish' || said?.kind === 'vague' ? 'is-unfinished' : ''}${shaking ? ' is-shaking' : ''}`}
+          className={`${said && said.kind !== 'fixed' ? 'is-unfinished' : ''}${shaking ? ' is-shaking' : ''}`}
           onAnimationEnd={() => setShaking(false)}
-          aria-invalid={said?.kind === 'gibberish' || said?.kind === 'vague' ? true : undefined}
+          aria-invalid={said && said.kind !== 'fixed' ? true : undefined}
           aria-describedby="hm-q-hint"
           value={value}
           onChange={(e) => setValue(e.target.value)}
@@ -239,6 +239,7 @@ function Question({ n, prompt, deadline, onDone }: { n: number; prompt: Prompt; 
       <p className="hm-q__hint" id="hm-q-hint" aria-live="polite">
         {said?.kind === 'gibberish' ? <span className="hm-q__warn">We can’t tell what that is. Check the spelling and try again.</span> : null}
         {said?.kind === 'vague' ? <span className="hm-q__warn">Which one? Be more specific than “{said.for.trim()}”.</span> : null}
+        {said?.kind === 'unknown' ? <span className="hm-q__warn">“{said.for.trim()}” isn’t an answer we know for this one. Try another.</span> : null}
         {said?.kind === 'fixed' ? (
           <span className="hm-q__fixed">
             Changed from “{said.from}”. Press <b>Moo!</b> to send.

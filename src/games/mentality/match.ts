@@ -102,12 +102,24 @@ export function matchInput(prompt: Prompt, input: string): Match {
   return near >= 0 ? { index: near, exact: false } : { index: -1, exact: false }
 }
 
+/**
+ * How much of the start of a and b is the same whole words ("jessica " in "jessica bloggs" and
+ * "jessica long"). A shared first name isn't evidence of a typo, so typo allowances are judged
+ * on the rest.
+ */
+function sharedWords(a: string, b: string): number {
+  let cut = 0
+  for (let i = 0; i < a.length && i < b.length && a[i] === b[i]; i++) if (a[i] === ' ') cut = i + 1
+  return cut
+}
+
 function closest(answers: string[][], typed: string[], reach: (n: string) => number): number {
   let best = { index: -1, d: Infinity }
   for (const [i, fs] of answers.entries()) {
     for (const f of fs) {
       for (const t of typed) {
-        const allowed = Math.min(reach(t), reach(f))
+        const cut = sharedWords(t, f)
+        const allowed = Math.min(reach(t.slice(cut)), reach(f.slice(cut)))
         if (allowed === 0) continue
         const d = Math.min(editDistance(f, t), editDistance(squash(f), squash(t)))
         if (d <= allowed && d < best.d) best = { index: i, d }
@@ -164,7 +176,7 @@ function misspelt(answers: string[][], typed: string[]): number {
       const fs2 = squash(f)
       for (const t of typed) {
         const ts = squash(t)
-        const allowed = spellingReach(Math.min(ts.length, fs2.length))
+        const allowed = spellingReach(Math.min(ts.length, fs2.length) - squash(t.slice(0, sharedWords(t, f))).length)
         if (!allowed || Math.abs(ts.length - fs2.length) > allowed) continue
         const d = slips(ts, fs2)
         if (d > allowed || (d > 1 && ts[0] !== fs2[0])) continue
@@ -181,18 +193,21 @@ let BANK: { words: Set<string>; pairs: Set<string> } | null = null
 /** Every word in the question bank, and every pair of letters in them: what English "looks like" here. */
 function bank() {
   if (BANK) return BANK
-  const words = new Set(
-    [...QUESTIONS, ...PROMPTS]
-      .flatMap((p) => [p.question, ...p.answers.flatMap((a) => [a.text, ...a.aliases])])
+  const split = (texts: string[]) =>
+    texts
       .join(' ')
       .toLowerCase()
       .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
+      .replace(/[\u0300-\u036f]/g, '')
       .split(/[^a-z]+/)
-      .filter(Boolean),
-  )
+      .filter(Boolean)
+  const all = [...QUESTIONS, ...PROMPTS]
+  // Letter pairs come from the questions and the crowd's own lists only: the long lists of
+  // other fair answers hold odd words (pawpaw) that would let keyboard mashing through.
+  const core = split(all.flatMap((p) => [p.question, ...p.answers.filter((a) => !a.extra).flatMap((a) => [a.text, ...a.aliases])]))
+  const words = new Set([...core, ...split(all.flatMap((p) => p.answers.filter((a) => a.extra).flatMap((a) => [a.text, ...a.aliases])))])
   const pairs = new Set<string>()
-  for (const w of words) for (let i = 1; i < w.length; i++) pairs.add(w.slice(i - 1, i + 1))
+  for (const w of core) for (let i = 1; i < w.length; i++) pairs.add(w.slice(i - 1, i + 1))
   BANK = { words, pairs }
   return BANK
 }
@@ -234,6 +249,8 @@ export type Check =
   | { kind: 'gibberish' }
   /** Only the question's own words ("jessica" for a famous Jessica): which one? */
   | { kind: 'vague' }
+  /** A real word, but not a fair answer to this question ("flit" for something that flies). */
+  | { kind: 'unknown' }
 
 /**
  * What to do when an answer is sent. Only an exact answer, or real-looking words that
@@ -250,6 +267,10 @@ export function check(prompt: Prompt, input: string): Check {
   if (near) return { kind: 'misspelt', answer: near }
   const words = input.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter(Boolean)
   if (!words.length || words.some(looksLikeGibberish)) return { kind: 'gibberish' }
+  // Real words. Questions that know all their fair answers (extra/) only take one of those;
+  // `open` ones, and any without the extra list, take anything real.
+  const listsAll = prompt.answers.some((a) => a.extra) && !prompt.answers[0]?.open
+  if (listsAll && matchInput(prompt, input).index < 0) return { kind: 'unknown' }
   return { kind: 'ok' }
 }
 

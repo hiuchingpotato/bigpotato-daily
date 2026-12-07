@@ -9,6 +9,7 @@ import {
   OTHER_SHARE,
   percentile,
   PINK_BELOW,
+  RARE_SHARE,
   puzzleNumber,
   questionsForDay,
   ROUNDS,
@@ -40,7 +41,7 @@ describe('the question bank', () => {
       expect(q.answers.length, q.question).toBeGreaterThanOrEqual(7)
       const forms = new Set<string>()
       for (const a of q.answers) {
-        expect(Number.isFinite(a.weight) && a.weight > 0, `${q.question} ${a.text}`).toBe(true)
+        expect(Number.isFinite(a.weight) && (a.extra ? a.weight === 0 : a.weight > 0), `${q.question} ${a.text}`).toBe(true)
         for (const f of [a.text, ...a.aliases]) {
           const n = normalise(f)
           expect(forms.has(n), `${q.question}: ${f} twice`).toBe(false)
@@ -85,16 +86,28 @@ describe('questions', () => {
 describe('scoring', () => {
   // A question with a clear top answer, a runner-up, a middling and a rare one.
   const q = QUESTIONS.find((x) => {
-    const s = shares(x)
+    const s = shares(x, 'uk')
     const top = Math.max(...s)
     return s.some((v) => v < top && v >= top * 0.5) && s.some((v) => v < top * 0.5 && v >= PINK_BELOW) && s.some((v) => v < PINK_BELOW)
   })!
-  const s = shares(q)
+  const s = shares(q, 'uk')
   const top = Math.max(...s)
   const text = (pred: (v: number) => boolean) => q.answers[s.findIndex(pred)]!.text
 
   it('shares add up to the crowd minus "something else"', () => {
-    expect(s.reduce((a, b) => a + b, 0)).toBeCloseTo(100 - OTHER_SHARE)
+    // The crowd's own list shares out everything but "something else"; other fair answers are rare on top.
+    const listed = s.filter((_, i) => !q.answers[i]!.extra)
+    expect(listed.reduce((a, b) => a + b, 0)).toBeCloseTo(100 - OTHER_SHARE)
+    q.answers.forEach((a, i) => a.extra && expect(s[i]).toBe(RARE_SHARE))
+  })
+
+  it('a US crowd scores on its own weights', () => {
+    const cereal = QUESTIONS.find((x) => x.question === 'Name a breakfast cereal.')!
+    const at = (name: string) => cereal.answers.findIndex((a) => a.text === name)
+    const uk = shares(cereal, 'uk')
+    const us = shares(cereal, 'us')
+    expect(uk[at('Weetabix')]!).toBeGreaterThan(uk[at('Cheerios')]!)
+    expect(us[at('Cheerios')]!).toBeGreaterThan(us[at('Weetabix')]!)
   })
 
   it('the top answer is the herd, worth 100', () => {
