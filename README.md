@@ -4,6 +4,7 @@ Big Potato's daily puzzles in one mobile-first web app (React + TypeScript + Vit
 
 - **Word Wheel** at `/wordwheel/` — make words of four or more letters from a nine-letter wheel, every one using the middle letter; one word uses all nine. From the Word Wheel artifact, with a puzzle a day from 1 November 2026 (below). It sits under its own **Daily Puzzles** heading at the top of the home page (the rest are under **Big Potato Daily Games**).
 - **Hue Knew** at `/hueknew/` — name the brand, flag or thing from its colours in five guesses, with a clue unlocked by each wrong one. Four puzzles a day from 2 December 2026, unlocking each day. Also under **Daily Puzzles**.
+- **Mandela Effect** at `/mandela/` (internal demo) — three rounds a day: two versions of something everyone thinks they know, tap the real one. Under **Daily Puzzles**, below Hue Knew. See [Mandela Effect](#mandela-effect).
 - **P for Pizza** at `/pizza/` — match letters to categories and build the biggest slice. See [docs/pizza.md](docs/pizza.md).
 - **Closer** at `/closer/` — guess the secret word; every guess shows how close you are in meaning. See [docs/closer.md](docs/closer.md).
 - **Herd Mentality** at `/herd-mentality/` — six questions a day, 45 seconds each; say what most people would say. The reverse of [Krillion](https://krillion.io/), which rewards the rarest answer. Common answers gather cows into your herd, niche ones bring a pink cow (below).
@@ -48,6 +49,15 @@ Without the data, the home page shows "Couldn’t load today’s puzzle" for Clo
 
 - **The game** is the Hue Knew artifact's page and code, brought in like Word Wheel: `markup.ts`, `engine.ts` (plain DOM, mounted into the route's root and cleaned up on the way out) and `hueknew.css` (scoped to the game, one phone-width column at every size). Its puzzles (colours, answers and accepted alternatives, clues, a fact) live in `puzzles.ts`: the artifact's 20, then 100 more in `puzzles-more.ts`, 120 in all, so 30 days before they go round again. The artifact had one a day, all unlocked as a demo; here each day has four (day 1 is puzzles 1-4, day 2 is 5-8...), a new four unlock each day, and the grid at the bottom shows just the open day's four. A day counts towards the streak once all four are finished on the day.
 - **Progress** stays in the artifact's localStorage keys: `hk1:p<number>` per puzzle (guesses, done, won) and `hk1:g` for the days all four were finished. `summary.ts` reads them for the home card, the past days and the Streak page's Hue tab. Past days open as `/hueknew/?day=D` (the first unfinished of that day's four), or a single puzzle as `?puzzle=N`.
+
+## Mandela Effect
+
+Internal demo: not for public release until the artwork is redrawn.
+
+- **Rounds** live in `src/games/mandela/rounds.ts`: five demo days of three UK-leaning rounds, repeating after day 5. Day 1 is 3 December 2026, so all five can be played from the home page. Each round is either two pictures or two quotes. Pictures use the original image (`public/mandela/img/`, from Wikipedia and Wikimedia Commons) for the real side, except Mr Monopoly and Pikachu, which use ready-made real/fake pairs split down the middle (`monopoly-pair.jpg`, `pikachu-pair.jpg`); `art.ts` builds the misremembered side from the same file with one detail changed in SVG (a hyphen, a gold leg, a turkey leg…), so both sides have the same quality and give nothing away. Quote rounds show the two lines as text. The left/right order is shuffled every round.
+- **Reveal**: the real version, a one- or two-line fact, and a rough "% of people pick the real one" (`crowd`, a demo estimate until there's real data). The Apollo 13 round plays NASA's own recording (`public/mandela/apollo13.mp3`, public domain, from Wikimedia Commons).
+- **Scoring** (`game.ts`): a wrong answer scores 0. A right one scores 100 plus a speed bonus of up to 50, which runs down over 10s for picture rounds and 15s for quote rounds. Two right in a row ×1.2, three ×1.5. "I'm sure" doubles the round, or costs 50 if wrong. A perfect day is 1,110.
+- **Saved** on the device only: localStorage `me1:d<day>` per day, and `me1:g` for the days finished on the day (the streak). There's a share result (emoji text) but no leaderboard yet.
 
 ## Herd Mentality
 

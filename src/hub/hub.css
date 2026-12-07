@@ -506,6 +506,10 @@ body:has(.hub) {
     background: #00a8ea;
   }
 
+  .card--mandela .card__play {
+    background: #6c3fd1;
+  }
+
   /* A wide group of potatoes: smaller and tucked low. */
   .card--hueknew .card__mascot {
     width: 74px;

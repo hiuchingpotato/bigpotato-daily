@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+  <!-- Mandela Effect's hub card: two polaroids, one real, one misremembered, high up so they show above the card's panel. -->
+  <rect width="400" height="300" fill="#efe9ff"/>
+  <g stroke="#1a1a1a" stroke-width="4" stroke-linejoin="round">
+    <g transform="rotate(-9 130 70)">
+      <rect x="70" y="0" width="120" height="136" rx="6" fill="#fff"/>
+      <rect x="82" y="12" width="96" height="88" fill="#6c3fd1"/>
+      <path d="M110 44 Q130 22 150 44 Q150 64 130 66 L130 78" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="130" cy="90" r="5" fill="#fff" stroke="none"/>
+    </g>
+    <g transform="rotate(8 270 70)">
+      <rect x="210" y="0" width="120" height="136" rx="6" fill="#fff"/>
+      <rect x="222" y="12" width="96" height="88" fill="#fadf45"/>
+      <path d="M248 58 L264 74 L294 38" fill="none" stroke="#1a1a1a" stroke-width="8" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

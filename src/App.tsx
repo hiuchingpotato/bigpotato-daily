@@ -13,11 +13,13 @@ const MentalityApp = lazy(() => import('./games/mentality/App'))
 const BensHerdApp = lazy(() => import('./games/bens/App'))
 const WordWheelApp = lazy(() => import('./games/wordwheel/App'))
 const HueKnewApp = lazy(() => import('./games/hueknew/App'))
+const MandelaApp = lazy(() => import('./games/mandela/App'))
 
 const TITLES: Record<Route, string> = {
   home: 'Big Potato Daily',
   wordwheel: 'Word Wheel',
   hueknew: 'Hue Knew',
+  mandela: 'Mandela Effect',
   pizza: 'P for Pizza Daily',
   closer: 'Closer',
   'herd-mentality': 'Herd Mentality',
@@ -43,7 +45,7 @@ export default function App() {
   // The wrapper class is what each game's stylesheet is scoped to.
   return (
     <div className={`game-${route}`} key={locationKey}>
-      <Suspense fallback={null}>{route === 'pizza' ? <PizzaApp /> : route === 'herd' ? <HerdApp /> : route === 'herd-mentality' ? <MentalityApp /> : route === 'bens-herd' ? <BensHerdApp /> : route === 'wordwheel' ? <WordWheelApp /> : route === 'hueknew' ? <HueKnewApp /> : <CloserApp />}</Suspense>
+      <Suspense fallback={null}>{route === 'pizza' ? <PizzaApp /> : route === 'herd' ? <HerdApp /> : route === 'herd-mentality' ? <MentalityApp /> : route === 'bens-herd' ? <BensHerdApp /> : route === 'wordwheel' ? <WordWheelApp /> : route === 'hueknew' ? <HueKnewApp /> : route === 'mandela' ? <MandelaApp /> : <CloserApp />}</Suspense>
     </div>
   )
 }

@@ -8,6 +8,7 @@ import { benPastDays, benToday, type BenDay } from '../games/bens/game'
 import { mentalityPastDays, mentalityToday, type MentalityDay } from '../games/mentality/summary'
 import { pizzaPastDays, pizzaToday } from '../games/pizza/summary'
 import { huePastDays, hueResult, hueToday } from '../games/hueknew/summary'
+import { mandelaPastDays, mandelaResult, mandelaToday } from '../games/mandela/summary'
 import { wheelSummary, type WheelDay, type WheelSummary } from '../games/wordwheel/summary'
 import { Link } from '../Link'
 import type { Route } from '../router'
@@ -75,6 +76,8 @@ export function Hub() {
   const wheelOk = wheel && wheel !== 'error' ? wheel : null
   const hue = hueToday(now)
   const huePast = huePastDays(PAST_DAYS, now)
+  const mandela = mandelaToday(now)
+  const mandelaPast = mandelaPastDays(PAST_DAYS, now)
   const herd = herdToday(now)
   const herdPast = herdPastDays(PAST_DAYS, now)
   const mentality = mentalityToday(now)
@@ -159,6 +162,33 @@ export function Hub() {
             />
           ))}
           <MoreCard game="hueknew" />
+        </GameRow>
+
+        <GameRow label="Mandela Effect">
+          <TodayCard
+            route="mandela"
+            art="mandela/card.svg"
+            name="Mandela Effect"
+            kicker="Real or misremembered?"
+            difficulty={2}
+            blurb="Three things everyone thinks they know. Tap the version that’s real."
+            number={mandela.no}
+            date={shortDate(now)}
+            streak={mandela.streak}
+            result={mandelaResult(mandela)}
+            action={mandela.done ? next : PLAY}
+          />
+          {mandelaPast.map((m) => (
+            <PastCard
+              key={m.no}
+              route="mandela"
+              search={`day=${m.no}`}
+              date={shortDate(m.date)}
+              number={m.no}
+              status={mandelaResult(m) ?? 'Not played'}
+              done={m.done}
+            />
+          ))}
         </GameRow>
 
         <h2 className="hub__section">Big Potato Daily Games</h2>
